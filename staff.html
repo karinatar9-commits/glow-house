@@ -135,7 +135,7 @@ function render(){
 }
 function bind(){
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
-  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours,dates:V.dates,dates_only:V.dates_only,blocks:V.blocks,weekly:V.weekly}:p)});
+  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{gbusy:D.gbusy,bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours,dates:V.dates,dates_only:V.dates_only,blocks:V.blocks,weekly:V.weekly}:p)});
   const av=$('#avail'); if(av) GlowAvail.render(av,V,{horizon:30,onChange:mark});
   app.querySelectorAll('[data-h]').forEach(i=>i.onchange=()=>{const x=V.hours[i.dataset.h];x[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;mark();if(i.type==='checkbox')render()});
   app.querySelectorAll('[data-delb]').forEach(b=>b.onclick=()=>{V.blocks=V.blocks.filter(x=>x.id!==b.dataset.delb);save()});
