@@ -135,7 +135,7 @@ function render(){
 }
 function bind(){
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
-  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours,dates:V.dates,dates_only:V.dates_only}:p)});
+  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours,dates:V.dates,dates_only:V.dates_only,blocks:V.blocks,weekly:V.weekly}:p)});
   const av=$('#avail'); if(av) GlowAvail.render(av,V,{horizon:30,onChange:mark});
   app.querySelectorAll('[data-h]').forEach(i=>i.onchange=()=>{const x=V.hours[i.dataset.h];x[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;mark();if(i.type==='checkbox')render()});
   app.querySelectorAll('[data-delb]').forEach(b=>b.onclick=()=>{V.blocks=V.blocks.filter(x=>x.id!==b.dataset.delb);save()});
@@ -166,6 +166,8 @@ async function load(keep){
   try{D=await call({mode:'staff_get'});if(!keep||!dirty)V=JSON.parse(JSON.stringify(D.me.value));render()}
   catch(e){app.innerHTML=`<div class="center"><h2>${e.message==='forbidden'?'אין גישה':'לא הצלחנו לטעון'}</h2><p class="muted">${e.message==='forbidden'?'צריך להיכנס דרך הקישור האישי שקיבלת מרינת.':'בדקי את החיבור ונסי שוב.'}</p></div>`}
 }
+const sync=()=>{if(D&&!dirty&&document.visibilityState==='visible'&&!app.contains(document.activeElement))load(true)};
+document.addEventListener('visibilitychange',sync);setInterval(sync,60000);
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 if(!T){app.innerHTML=`<div class="card" style="margin-top:20px"><h2>כניסה</h2><p class="h">הדביקי כאן את הקישור האישי שקיבלת מרינת (פעם אחת בלבד במכשיר הזה).</p><input type="text" class="w" id="klink" dir="ltr" placeholder="https://glow.goldchain-ai.com/staff.html#k=…"><button class="btn full" id="kgo" style="margin-top:12px">כניסה</button></div>`;$('#kgo').onclick=()=>{const m=/k=([a-f0-9]{32,})/.exec($('#klink').value);if(!m){alertBox('זה לא הקישור הנכון');return}try{localStorage.setItem('glow_staff',m[1])}catch(e){}T=m[1];history.replaceState(null,'',location.pathname+'#k='+m[1]);load()}}
 else load();

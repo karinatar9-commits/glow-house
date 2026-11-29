@@ -25,7 +25,7 @@
 .gc-e{position:absolute;inset-inline:3px;border-radius:8px;padding:3px 6px;font-size:12px;line-height:1.25;overflow:hidden;cursor:pointer;border-inline-start:4px solid}
 .gc-e b{display:block;font-size:12px}.gc-off{position:absolute;inset-inline:0;background:repeating-linear-gradient(45deg,#f4eee7,#f4eee7 6px,#fbf8f4 6px,#fbf8f4 12px)}
 .gc-now{position:absolute;inset-inline:0;height:2px;background:#d0453a;z-index:2}
-.gc-d{margin-top:10px}`;
+.gc-d{margin-top:10px}.gc-blk{position:absolute;inset-inline:0;text-align:center;font-size:11px;font-weight:700;color:#8a7868}`;
   function hoursOf(p,d){const h=(p.dates&&p.dates[d])||(p.dates_only?null:p.hours&&p.hours[wd(d)]);return h&&h.on?[toM(h.from),toM(h.to)]:null}
   function toM(s){const m=/^(\d+):(\d+)$/.exec(s||'');return m?+m[1]*60+ +m[2]:NaN}
   function render(el,o){
@@ -45,7 +45,11 @@
     staff.forEach((p,i)=>{const [bg,fg]=col(p,i), r=hoursOf(p,day);
       h+=`<div class="gc-c" style="height:${H}px;background:repeating-linear-gradient(to bottom,transparent 0,transparent ${60*PX-1}px,#f0e6da ${60*PX-1}px,#f0e6da ${60*PX}px)">`;
       if(!r) h+=`<div class="gc-off" style="top:0;height:${H}px"></div>`;
-      else{ if(r[0]>lo)h+=`<div class="gc-off" style="top:0;height:${(r[0]-lo)*PX}px"></div>`; if(r[1]<hi)h+=`<div class="gc-off" style="top:${(r[1]-lo)*PX}px;height:${(hi-r[1])*PX}px"></div>`; }
+      else{ if(r[0]>lo)h+=`<div class="gc-off" style="top:0;height:${(r[0]-lo)*PX}px"></div>`; if(r[1]<hi)h+=`<div class="gc-off" style="top:${(r[1]-lo)*PX}px;height:${(hi-r[1])*PX}px"></div>`;
+        // blocked time that day: one-off blocks and weekly breaks
+        const bl=(p.blocks||[]).filter(b=>day>=b.from_date&&day<=b.to_date), wk=(p.weekly||[]).filter(b=>b.wd===wd(day));
+        if(bl.some(b=>b.all_day)) h+=`<div class="gc-off" style="top:0;height:${H}px"></div><div class="gc-blk" style="top:${Math.max(0,(r[0]-lo)*PX)+6}px">חסום כל היום</div>`;
+        else for(const b of [...bl,...wk]){const a=Math.max(lo,toM(b.from)),z=Math.min(hi,toM(b.to));if(!(z>a))continue;h+=`<div class="gc-off" style="top:${(a-lo)*PX}px;height:${(z-a)*PX}px"></div>`;if(z-a>=25)h+=`<div class="gc-blk" style="top:${(a-lo)*PX+2}px">חסום</div>`} }
       for(const b of list.filter(b=>(b.staff||'rinat')===p.id)){const s=minOf(b.starts_at);
         h+=`<div class="gc-e" data-ge="${esc(b.id)}" style="top:${(s-lo)*PX}px;height:${Math.max(18,b.duration_min*PX-2)}px;background:${bg};border-color:${fg}"><b>${hhmm(s)} ${esc(b.name)}</b>${esc(b.service_name)}</div>`}
       if(nowM>=lo&&nowM<=hi)h+=`<div class="gc-now" style="top:${(nowM-lo)*PX}px"></div>`;

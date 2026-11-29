@@ -187,7 +187,7 @@ function render(){
 }
 function bind(){
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
-  const gc=$('#gcal'); if(gc&&window.GlowCal) GlowCal.render(gc,{bookings:D.bookings,staff:[{id:'rinat',name:'רינת',hours:V.hours,dates:V.dates,dates_only:V.dates_only},...(D.staff||[]).filter(x=>x.active!==false).map(x=>{const w=SV[x.id]||x.value;return {id:x.id,name:x.name,hours:w.hours,dates:w.dates,dates_only:w.dates_only}})]});
+  const gc=$('#gcal'); if(gc&&window.GlowCal) GlowCal.render(gc,{bookings:D.bookings,staff:[{id:'rinat',name:'רינת',hours:V.hours,dates:V.dates,dates_only:V.dates_only,blocks:V.blocks,weekly:V.weekly},...(D.staff||[]).filter(x=>x.active!==false).map(x=>{const w=SV[x.id]||x.value;return {id:x.id,name:x.name,hours:w.hours,dates:w.dates,dates_only:w.dates_only,blocks:w.blocks,weekly:w.weekly}})]});
   const av=$('#avail'); if(av&&window.GlowAvail) GlowAvail.render(av,V,{horizon:V.horizon_days,onChange:mark});
   app.querySelectorAll('[data-sst]').forEach(i=>i.onchange=()=>{const x=V.services[i.dataset.sst];let a=(x.staff||['rinat']).filter(z=>z!==i.value);if(i.checked)a.push(i.value);if(!a.length){i.checked=true;return}x.staff=a;mark()});
   {const id=(tab.startsWith('st:')?tab.slice(3):''), W=id&&SV[id];
@@ -251,6 +251,9 @@ async function load(keep){
   try{D=await call({mode:'admin_get'});if(!keep||!dirty)V=JSON.parse(JSON.stringify(D.value));if(!sDirty)SV={};if(tab.startsWith('st:')&&!(D.staff||[]).some(x=>'st:'+x.id===tab))tab='today';render()}
   catch(e){app.innerHTML=`<div class="center"><h2>${e.message==='forbidden'?'אין גישה':'לא הצלחנו לטעון'}</h2><p class="muted">${e.message==='forbidden'?'צריך להיכנס דרך הקישור האישי שקיבלת מקרין.':'בדקי את החיבור ונסי שוב.'}</p></div>`}
 }
+// stay in sync with Linoy's changes and new bookings: reload when the app comes back to the screen, and every minute
+const sync=()=>{if(D&&!dirty&&!sDirty&&document.visibilityState==='visible'&&!app.contains(document.activeElement))load(true)};
+document.addEventListener('visibilitychange',sync);setInterval(sync,60000);
 addEventListener('beforeunload',e=>{if(dirty||sDirty){e.preventDefault();e.returnValue=''}});
 if(!T){app.innerHTML=`<div class="card" style="margin-top:20px"><h2>כניסה למסך הניהול</h2><p class="h">הדביקי כאן את הקישור האישי שקיבלת מקרין (פעם אחת בלבד במכשיר הזה).</p><input type="text" class="w" id="klink" dir="ltr" placeholder="https://glow.goldchain-ai.com/admin.html#k=…"><button class="btn full" id="kgo" style="margin-top:12px">כניסה</button></div>`;$('#kgo').onclick=()=>{const m=/k=([a-f0-9]{32,})/.exec($('#klink').value);if(!m){alertBox('זה לא הקישור הנכון');return}try{localStorage.setItem('glow_admin',m[1])}catch(e){}T=m[1];history.replaceState(null,'',location.pathname+'#k='+m[1]);load()}}
 else load();
