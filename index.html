@@ -102,7 +102,7 @@ input.hp{position:absolute!important;width:1px!important;height:1px!important;ov
 <script>
 const FN='https://tcnnmbmooynevstasgaj.supabase.co/functions/v1/glow-booking';
 const KEY='sb_publishable_qOxby8FAtaYFziBdLXIuUg_WB5Kp7lQ';
-const P=new URLSearchParams(location.search), CANCEL=P.get('c')||'', PREVIEW=P.get('preview')==='1';
+const P=new URLSearchParams(location.search), CANCEL=(/^[a-f0-9]{64}$/.test(P.get('c')||'')?P.get('c'):''), PREVIEW=P.get('preview')==='1';
 let ADMIN='';try{ADMIN=PREVIEW?(localStorage.getItem('glow_admin')||''):''}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -131,7 +131,7 @@ async function remindMe(token,btn,note){
 const $=s=>document.querySelector(s), app=$('#app'), bar=$('#bar'), barin=$('#barin');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'], MON=['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
-const ERR={terms:'כדי לקבוע את התור צריך לאשר את התקנון.',deposit:'כדי לקבוע את התור צריך להעביר את המקדמה ולסמן שהעברת.',taken:'השעה הזאת נתפסה בינתיים. בחרי שעה אחרת.',name:'צריך שם מלא (אותיות בלבד).',phone:'מספר הטלפון לא תקין. צריך מספר נייד ישראלי, למשל 050-1234567.',too_many:'כבר יש לך כמה תורים עתידיים. לשינוי, דברי עם רינת.',rate:'יותר מדי ניסיונות. נסי שוב בעוד כמה דקות.',calendar:'אי אפשר לבדוק את היומן כרגע. נסי שוב בעוד רגע.',closed:'קביעת התורים אונליין סגורה כרגע.',late:'אי אפשר לבטל — זמן הביטול עבר. לשינוי, דברי עם רינת.',already:'התור הזה כבר בוטל.',not_found:'לא מצאנו את התור הזה.'};
+const ERR={none:'לא מצאנו תור עתידי עם הטלפון והשם האלה. בדקי שהם כמו שהוזנו בקביעת התור.',terms:'כדי לקבוע את התור צריך לאשר את התקנון.',deposit:'כדי לקבוע את התור צריך להעביר את המקדמה ולסמן שהעברת.',taken:'השעה הזאת נתפסה בינתיים. בחרי שעה אחרת.',name:'צריך שם מלא (אותיות בלבד).',phone:'מספר הטלפון לא תקין. צריך מספר נייד ישראלי, למשל 050-1234567.',too_many:'כבר יש לך כמה תורים עתידיים. לשינוי, דברי עם רינת.',rate:'יותר מדי ניסיונות. נסי שוב בעוד כמה דקות.',calendar:'אי אפשר לבדוק את היומן כרגע. נסי שוב בעוד רגע.',closed:'קביעת התורים אונליין סגורה כרגע.',late:'אי אפשר לבטל — זמן הביטול עבר. לשינוי, דברי עם רינת.',already:'התור הזה כבר בוטל.',not_found:'לא מצאנו את התור הזה.'};
 const msg=e=>ERR[e]||'משהו השתבש. נסי שוב.';
 async function call(body){
   const h={'Content-Type':'application/json',apikey:KEY}; if(ADMIN){h['x-admin-token']=ADMIN; body.preview=true}
@@ -156,7 +156,34 @@ function viewServices(){
   app.innerHTML=steps(1)+`<h1>איזה טיפול תרצי?</h1><p class="sub">בוחרים טיפול, ואז רואים את השעות הפנויות.</p>`+
     cats.map(c=>`${c.n?`<div class="cat">${esc(c.n)}</div>`:''}${c.l.map(s=>`<button class="svc" data-s="${esc(s.id)}"><span><b>${esc(s.name)}</b><span>${durTxt(s.min)}</span></span>${s.price!=null?`<em>${s.price} ₪</em>`:'<span class="arr">‹</span>'}</button>`).join('')}`).join('');
   if(st.cfg.terms){app.insertAdjacentHTML('beforeend','<p class="note"><button class="tlink" id="topen0">תקנון ומדיניות ביטול</button></p>');$('#topen0').onclick=()=>{st.svc=null;showTerms()}}
+  app.insertAdjacentHTML('afterbegin','<div id="mine"></div>');
+  app.insertAdjacentHTML('beforeend','<p class="note" style="margin-top:6px"><button class="tlink" id="findo">יש לך כבר תור? ביטול או בדיקה של תור</button></p>');
+  $('#findo').onclick=viewFind;
   app.querySelectorAll('.svc').forEach(b=>b.onclick=()=>pick(b.dataset.s));
+  showMine();
+  scrollTo(0,0);
+}
+// appointments booked from this phone show up on the first screen, with a button to manage or cancel them
+async function showMine(){
+  let L=[];try{L=JSON.parse(localStorage.getItem('glow_tokens')||'[]')}catch(e){}
+  if(!L.length)return; const keep=[], rows=[];
+  for(const t of L.slice(0,4)){try{const j=await call({mode:'booking',token:t});const b=j.booking;if(b.status==='confirmed'&&!b.past){keep.push(t);rows.push([t,b])}}catch(e){if(e.message!=='not_found')keep.push(t)}}
+  try{localStorage.setItem('glow_tokens',JSON.stringify(keep))}catch(e){}
+  const el=$('#mine'); if(!el||!rows.length)return;
+  el.innerHTML=`<div class="sum" style="margin-bottom:16px"><b style="display:block;margin-bottom:6px">התורים שלך</b>${rows.map(([t,b])=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="flex:1">${esc(b.service)}<br><small style="color:var(--mu)">${esc(b.when)}</small></span><a class="btn ghost" style="width:auto;padding:8px 14px;font-size:14px" href="${location.pathname}?c=${t}">ניהול / ביטול</a></div>`).join('')}</div>`;
+}
+function viewFind(){
+  setBar('');
+  app.innerHTML=`<h1>ביטול או בדיקה של תור</h1><p class="sub">מזינים את הטלפון והשם שהוזנו בקביעת התור.</p>
+  <label for="fph">טלפון נייד</label><input id="fph" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" dir="ltr" style="text-align:right" placeholder="050-1234567" value="${esc(st.phone)}">
+  <label for="fnm">שם</label><input id="fnm" type="text" autocomplete="name" maxlength="40" value="${esc(st.name)}">
+  <div id="fres"></div><button class="btn" id="fgo" style="margin-top:14px">חיפוש התור</button><a class="btn ghost" href="${location.pathname}" style="margin-top:10px">חזרה</a>`;
+  $('#fgo').onclick=async()=>{const b=$('#fgo'),out=$('#fres');b.disabled=true;out.innerHTML='';
+    try{const j=await call({mode:'find',phone:$('#fph').value.replace(/\D/g,'').replace(/^972/,'0'),name:$('#fnm').value.trim()});
+      if(!j.bookings.length) out.innerHTML=`<div class="err" style="margin-top:12px">${ERR.none}</div>`;
+      else out.innerHTML=`<div class="sum" style="margin-top:14px">${j.bookings.map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="flex:1">${esc(x.service)}<br><small style="color:var(--mu)">${esc(x.when)}</small></span><a class="btn ghost" style="width:auto;padding:8px 14px;font-size:14px" href="${location.pathname}?c=${x.token}">ניהול / ביטול</a></div>`).join('')}</div>`;
+    }catch(e){out.innerHTML=`<div class="err" style="margin-top:12px">${msg(e.message)}</div>`}
+    b.disabled=false};
   scrollTo(0,0);
 }
 async function pick(id){
@@ -249,7 +276,7 @@ async function submit(){
   let permP=null; try{ if(canPush()&&Notification.permission==='default') permP=Notification.requestPermission(); }catch(e){}
   try{
     const j=await call({mode:'book',service:st.svc.id,start:`${st.date}T${st.time}`,name:st.name,phone:d,website:$('#ws').value,deposit_paid:!!st.depPaid,deposit_method:st.depMethod||'',terms_ok:!!st.termsOk});
-    try{localStorage.setItem('glow_name',st.name);localStorage.setItem('glow_phone',st.phone)}catch(e){}
+    try{localStorage.setItem('glow_name',st.name);localStorage.setItem('glow_phone',st.phone);const L=JSON.parse(localStorage.getItem('glow_tokens')||'[]').filter(x=>x!==j.booking.token);L.unshift(j.booking.token);localStorage.setItem('glow_tokens',JSON.stringify(L.slice(0,6)))}catch(e){}
     st.busy=false; viewDone(j.booking);
     try{ if(permP) await permP; if(canPush()&&Notification.permission==='granted') autoRemind(j.booking.token); }catch(e){}
   }catch(e){
