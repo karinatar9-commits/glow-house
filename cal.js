@@ -25,7 +25,7 @@
 .gc-e{position:absolute;inset-inline:3px;border-radius:8px;padding:3px 6px;font-size:12px;line-height:1.25;overflow:hidden;cursor:pointer;border-inline-start:4px solid}
 .gc-e b{display:block;font-size:12px}.gc-off{position:absolute;inset-inline:0;background:repeating-linear-gradient(45deg,#f4eee7,#f4eee7 6px,#fbf8f4 6px,#fbf8f4 12px)}
 .gc-now{position:absolute;inset-inline:0;height:2px;background:#d0453a;z-index:2}
-.gc-d{margin-top:10px}.gc-g{position:absolute;inset-inline:3px;border-radius:8px;background:#ece7f3;border:1px dashed #8d7bb0;color:#6e5a96;font-size:11px;font-weight:700;text-align:center;padding-top:2px;overflow:hidden}.gc-blk{position:absolute;inset-inline:0;text-align:center;font-size:11px;font-weight:700;color:#8a7868}`;
+.gc-d{margin-top:10px}.gc-g{position:absolute;inset-inline:3px;border-radius:8px;background:#ece7f3;border-inline-start:4px solid #8d7bb0;color:#4f3f70;font-size:12px;line-height:1.25;padding:3px 6px;overflow:hidden}.gc-g b{font-size:12px}.gc-blk{position:absolute;inset-inline:0;text-align:center;font-size:11px;font-weight:700;color:#8a7868}`;
   function hoursOf(p,d){const h=(p.dates&&p.dates[d])||(p.dates_only?null:p.hours&&p.hours[wd(d)]);return h&&h.on?[toM(h.from),toM(h.to)]:null}
   function toM(s){const m=/^(\d+):(\d+)$/.exec(s||'');return m?+m[1]*60+ +m[2]:NaN}
   function render(el,o){
@@ -53,7 +53,7 @@
       // busy in her own Google calendar (times only)
       for(const g of ((o.gbusy||{})[p.id]||[])){const gs=dayOf(g.s)===day?minOf(g.s):(dayOf(g.s)<day?0:null),ge=dayOf(g.e)===day?minOf(g.e):(dayOf(g.e)>day?1440:null);
         if(gs==null||ge==null)continue;const a=Math.max(lo,gs),z=Math.min(hi,ge);if(!(z>a))continue;
-        h+=`<div class="gc-g" style="top:${(a-lo)*PX}px;height:${(z-a)*PX}px">${z-a>=25?'תפוס ביומן':''}</div>`}
+        h+=`<div class="gc-g" style="top:${(a-lo)*PX}px;height:${Math.max(18,(z-a)*PX-2)}px"><b>${hhmm(gs<lo?lo:gs)}</b> ${esc(g.t||'תפוס ביומן')}</div>`}
       for(const b of list.filter(b=>(b.staff||'rinat')===p.id)){const s=minOf(b.starts_at);
         h+=`<div class="gc-e" data-ge="${esc(b.id)}" style="top:${(s-lo)*PX}px;height:${Math.max(18,b.duration_min*PX-2)}px;background:${bg};border-color:${fg}"><b>${hhmm(s)} ${esc(b.name)}</b>${esc(b.service_name)}</div>`}
       if(nowM>=lo&&nowM<=hi)h+=`<div class="gc-now" style="top:${(nowM-lo)*PX}px"></div>`;
