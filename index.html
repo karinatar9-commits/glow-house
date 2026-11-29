@@ -131,7 +131,7 @@ async function remindMe(token,btn,note){
 const $=s=>document.querySelector(s), app=$('#app'), bar=$('#bar'), barin=$('#barin');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'], MON=['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
-const ERR={terms:'כדי לקבוע את התור צריך לאשר את התקנון.',deposit:'כדי לקבוע את התור צריך להעביר את המקדמה ולסמן שהעברת.',taken:'השעה הזאת נתפסה בינתיים. בחרי שעה אחרת.',name:'צריך שם מלא (אותיות בלבד).',phone:'מספר הטלפון לא תקין. צריך מספר נייד ישראלי, למשל 050-1234567.',too_many:'כבר יש לך כמה תורים עתידיים. לשינוי, דברי עם רינת.',rate:'יותר מדי ניסיונות. נסי שוב בעוד כמה דקות.',calendar:'אי אפשר לבדוק את היומן כרגע. נסי שוב בעוד רגע.',closed:'קביעת התורים אונליין סגורה כרגע.',late:'אי אפשר לבטל: זמן הביטול עבר (פחות משעות הביטול לפני התור), והמקדמה לא מוחזרת. לשינוי, דברי עם רינת.',already:'התור הזה כבר בוטל.',not_found:'לא מצאנו את התור הזה.'};
+const ERR={terms:'כדי לקבוע את התור צריך לאשר את התקנון.',deposit:'כדי לקבוע את התור צריך להעביר את המקדמה ולסמן שהעברת.',taken:'השעה הזאת נתפסה בינתיים. בחרי שעה אחרת.',name:'צריך שם מלא (אותיות בלבד).',phone:'מספר הטלפון לא תקין. צריך מספר נייד ישראלי, למשל 050-1234567.',too_many:'כבר יש לך כמה תורים עתידיים. לשינוי, דברי עם רינת.',rate:'יותר מדי ניסיונות. נסי שוב בעוד כמה דקות.',calendar:'אי אפשר לבדוק את היומן כרגע. נסי שוב בעוד רגע.',closed:'קביעת התורים אונליין סגורה כרגע.',late:'אי אפשר לבטל — זמן הביטול עבר. לשינוי, דברי עם רינת.',already:'התור הזה כבר בוטל.',not_found:'לא מצאנו את התור הזה.'};
 const msg=e=>ERR[e]||'משהו השתבש. נסי שוב.';
 async function call(body){
   const h={'Content-Type':'application/json',apikey:KEY}; if(ADMIN){h['x-admin-token']=ADMIN; body.preview=true}
@@ -228,8 +228,8 @@ function viewDetails(){
   <label for="ph">טלפון נייד</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="050-1234567" dir="ltr" style="text-align:right" value="${esc(st.phone)}" required>
   <input class="hp" type="text" id="ws" tabindex="-1" autocomplete="off" aria-hidden="true"></form>
   ${depHtml()}
-  ${st.cfg.terms?`<label class="chk" style="margin:14px 2px 0"><input type="checkbox" id="termsok" ${st.termsOk?'checked':''}> <span>קראתי ואני מסכימה ל<button type="button" class="tlink" id="topen">תקנון</button>, כולל מדיניות הביטול והמקדמה</span></label>`:''}
-  <p class="note">ביטול אפשרי עד ${st.cfg.cancel_hours} שעות לפני התור${(st.svc.deposit||0)>0?'. ביטול מאוחר יותר או אי-הגעה — המקדמה לא מוחזרת':''}.<br>הפרטים נשמרים רק לצורך התור ונמסרים לרינת בלבד.</p>`;
+  ${st.cfg.terms?`<label class="chk" style="margin:14px 2px 0"><input type="checkbox" id="termsok" ${st.termsOk?'checked':''}> <span>קראתי ואני מסכימה ל<button type="button" class="tlink" id="topen">תקנון</button>, כולל מדיניות הביטול${(st.svc.deposit||0)>0?' והמקדמה':''}</span></label>`:''}
+  <p class="note">ביטול אפשרי עד ${st.cfg.cancel_hours} שעות לפני התור${(st.svc.deposit||0)>0?'. ביטול מאוחר יותר או אי-הגעה — המקדמה לא מוחזרת':''}.<br>הפרטים נשמרים רק לצורך התור ונמסרים לקליניקה בלבד.</p>`;
   $('#bk').onclick=()=>{st.err='';viewSlots()};
   bindDep();
   const tk=$('#termsok'); if(tk) tk.onchange=()=>{st.termsOk=tk.checked};
@@ -268,7 +268,7 @@ function calLinks(b){
 function viewDone(b){
   setBar(''); const l=calLinks(b), manage=`${location.origin}${location.pathname}?c=${b.token}`;
   app.innerHTML=`<div class="center" style="padding-top:12px"><div class="done">✓</div><h1>התור נקבע!</h1><p class="sub">${esc(b.name)}, מחכים לך ב-Glow House.</p></div>
-  <div class="sum"><div><span>טיפול</span><b>${esc(b.service)}</b></div><div><span>מתי</span><b>${esc(b.when)}</b></div>${st.cfg.address?`<div><span>איפה</span><b>${esc(st.cfg.address)}</b></div>`:''}</div>
+  <div class="sum"><div><span>טיפול</span><b>${esc(b.service)}</b></div><div><span>מתי</span><b>${esc(b.when)}</b></div>${b.with?`<div><span>אצל</span><b>${esc(b.with)}</b></div>`:''}${st.cfg.address?`<div><span>איפה</span><b>${esc(st.cfg.address)}</b></div>`:''}</div>
   <a class="btn" href="${l.g}" target="_blank" rel="noopener">הוספה ליומן גוגל</a>
   <a class="btn ghost" href="${l.ics}" download="glow-house.ics">הוספה ליומן באייפון</a>
   <button class="btn" id="rmd" style="background:var(--ink)">🔔 לקבל תזכורות לתור</button><p class="note" id="rmdn" style="margin-top:6px">תזכורת יומיים לפני עם אישור הגעה, ותזכורת בבוקר של התור.</p>

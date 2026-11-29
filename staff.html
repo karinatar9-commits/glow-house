@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f7efe6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Glow יומן">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>היומן שלי · Glow House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Frank+Ruhl+Libre:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7efe6;--card:#fffaf4;--ink:#2e2218;--mu:#8a7868;--ln:#eadccd;--ac:#a8743f;--ac-d:#7d5227;--soft:#f1e3d2;--ok:#3f7d55;--bad:#b2452f;--warn:#b7791f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Heebo,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px calc(110px + env(safe-area-inset-bottom))}
+header{padding:22px 4px 10px}
+header b{font-family:"Frank Ruhl Libre",serif;font-size:26px;color:var(--ac-d)}
+header span{display:block;color:var(--mu);font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:10px -14px 14px;padding:0 14px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:4;padding-block:8px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;font:inherit;font-weight:700;font-size:14px;border:1.5px solid var(--ln);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;cursor:pointer}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.card{background:var(--card);border:1.5px solid var(--ln);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 4px}
+.card p.h{color:var(--mu);font-size:13px;margin:0 0 12px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln);flex-wrap:wrap}
+.row:first-of-type{border-top:0}
+.row .g{flex:1;min-width:0}
+.row .g b{display:block}
+.row .g small{color:var(--mu);display:block}
+input,select{font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--ln);border-radius:10px;padding:9px 10px;min-width:0}
+input:focus,select:focus{outline:none;border-color:var(--ac)}
+input[type=time]{width:112px}input[type=number]{width:84px}input[type=date]{width:150px}
+input.w{width:100%}
+label.f{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+.sw{position:relative;width:48px;height:28px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#d8c9b8;transition:background .15s}
+.sw i:after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+i{background:var(--ok)}
+.sw input:checked+i:after{transform:translateX(-20px)}
+.btn{appearance:none;border:0;border-radius:14px;padding:13px 16px;font:inherit;font-weight:800;cursor:pointer;background:var(--ac);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.full{width:100%;font-size:17px}.btn.ghost{background:var(--soft);color:var(--ink)}.btn.sm{padding:8px 12px;font-size:14px;border-radius:10px}
+.btn.del{background:none;color:var(--bad);padding:6px 8px;font-size:14px}
+.btn[disabled]{opacity:.5}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px}
+.pill.ok{background:#dcefe2;color:var(--ok)}.pill.bad{background:#fbe9e4;color:var(--bad)}.pill.warn{background:#fbf0d9;color:var(--warn)}
+.box{border-radius:12px;padding:12px 14px;font-size:14px;margin:10px 0}
+.box.bad{background:#fbe9e4;color:#7a2a1a}.box.ok{background:#dcefe2;color:#234d33}.box.warn{background:#fbf0d9;color:#6b4710}
+.box ol{margin:6px 0 0;padding-inline-start:20px}
+.bar{position:fixed;inset:auto 0 0 0;background:rgba(247,239,230,.95);backdrop-filter:blur(10px);border-top:1px solid var(--ln);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:612px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bar small{color:var(--mu);flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.day{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--ac);margin:14px 2px 2px}
+.muted{color:var(--mu);font-size:14px}
+.center{text-align:center;padding:60px 16px}
+.cx{text-decoration:line-through;color:var(--mu)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><b>Glow House</b><span id="who">היומן שלי</span></header>
+<div id="app"><div class="center muted">טוען…</div></div>
+</div>
+<script src="cal.js"></script>
+<div class="bar" id="bar" hidden><div class="in"><small id="dirty"></small><button class="btn" id="save">שמירה</button></div></div>
+<script>
+const FN='https://tcnnmbmooynevstasgaj.supabase.co/functions/v1/glow-booking';
+const KEY='sb_publishable_qOxby8FAtaYFziBdLXIuUg_WB5Kp7lQ';
+// the employee's secret key arrives once in her link (#k=...) and is kept on this device
+let T='';try{const m=/[#&]k=([a-f0-9]{32,})/.exec(location.hash);if(m)localStorage.setItem('glow_staff',m[1]);T=(m&&m[1])||localStorage.getItem('glow_staff')||''}catch(e){}
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(!IOS){const ml=document.createElement('link');ml.rel='manifest';ml.href='staff.webmanifest';document.head.appendChild(ml)}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(D)render()});
+(()=>{const q=new URLSearchParams(location.search);if(q.get('google')){history.replaceState(null,'',location.pathname+location.hash);window.__gOk=q.get('google')==='ok'}})();
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+async function call(body){const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,'x-staff-token':T},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'server');return j}
+let D=null,V=null,tab='cal',dirty=false;
+const uid=()=>Math.random().toString(36).slice(2,10);
+function mark(){dirty=true;$('#bar').hidden=false;$('#dirty').textContent='יש שינויים שלא נשמרו'}
+const fmtD=d=>{const [y,m,dd]=d.split('-');return `${+dd}.${+m}.${y.slice(2)}`};
+const todayStr=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'});
+
+function render(){
+  const c=D.calendar, me=D.me;
+  $('#who').textContent='היומן של '+me.name;
+  let h=`<div class="tabs">${[['cal','יומן'],['mine','התורים שלי'],['hours','הזמינות שלי'],['set','חיבורים']].map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
+  if(window.__gOk!==undefined){h+=window.__gOk?'<div class="box ok">היומן חובר ✓</div>':'<div class="box bad">החיבור לגוגל לא הושלם. נסי שוב.</div>';window.__gOk=undefined;tab='set'}
+  if(!c.ok&&tab!=='set') h+=`<div class="box warn">${c.connected?'יש בעיה בחיבור ליומן הגוגל שלך.':'היומן שלך עוד לא מחובר.'} <button class="btn sm" data-tab="set" style="margin-inline-start:6px">לחיבור</button></div>`;
+  if(tab==='cal') h+=`<div id="gcal"></div>`;
+  if(tab==='mine'){
+    const up=D.bookings.filter(b=>b.staff===me.id&&new Date(b.ends_at)>new Date(Date.now()-3600e3));
+    h+=`<div class="card"><h2>התורים הקרובים שלך</h2>`; let last='';
+    if(!up.length) h+=`<div class="muted">אין תורים קרובים.</div>`;
+    for(const b of up){const d=new Date(b.starts_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'});if(d!==last){last=d;h+=`<div class="day">${d===todayStr()?'היום · ':''}יום ${DAYS[new Date(d+'T12:00:00Z').getUTCDay()]} ${fmtD(d)}</div>`}
+      const tm=new Date(b.starts_at).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'});
+      h+=`<div class="row"><div class="g"><b>${tm} · ${esc(b.name)}</b><small>${esc(b.service_name)} · ${b.duration_min} דק׳${b.phone?` · <a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a>`:''}</small></div>${b.attend_confirmed_at?'<span class="pill ok">אישרה הגעה</span>':''}</div>`}
+    h+=`</div><p class="muted" style="font-size:13px">ביטול או שינוי של תור — דרך רינת.</p>`;
+  }
+  if(tab==='hours'){
+    const t=todayStr(), list=V.blocks.filter(b=>b.to_date>=t).sort((a,b)=>a.from_date.localeCompare(b.from_date));
+    h+=`<div class="card"><h2>שעות עבודה</h2><p class="h">בשעות האלה לקוחות יכולות לקבוע אצלך${D.services.length?' ('+D.services.map(esc).join(', ')+')':''}. מה שתפוס ביומן הגוגל שלך נחסם ממילא.</p>${DAYS.map((n,d)=>{const x=V.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-h="${d}" data-k="on" ${x.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${x.on?'':'hidden'}><input type="time" data-h="${d}" data-k="from" value="${x.from}" aria-label="משעה"> עד <input type="time" data-h="${d}" data-k="to" value="${x.to}" aria-label="עד שעה"></span><span class="muted" ${x.on?'hidden':''}>לא עובדת</span></div>`}).join('')}</div>
+    <div class="card"><h2>הפסקה קבועה</h2><p class="h">שעות שחסומות כל שבוע.</p>${V.weekly.map(b=>`<div class="row"><div class="g"><b>יום ${DAYS[b.wd]} · ${b.from}–${b.to}</b></div><button class="btn del" data-delw="${b.id}">מחיקה</button></div>`).join('')||'<div class="muted">אין הפסקות קבועות.</div>'}
+    <div class="row"><select id="w_wd">${DAYS.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><input type="time" id="w_f" value="13:00"> עד <input type="time" id="w_t" value="14:00"><button class="btn sm" id="w_add">הוספה</button></div></div>
+    <div class="card"><h2>חסימה (חופש, יום חופשי, כמה שעות)</h2>
+    <div class="grid2"><div><label class="f">מתאריך</label><input type="date" class="w" id="b_fd" min="${t}" value="${t}"></div><div><label class="f">עד תאריך</label><input type="date" class="w" id="b_td" min="${t}" value="${t}"></div></div>
+    <div class="row"><div class="g"><b>כל היום</b></div><label class="sw"><input type="checkbox" id="b_all" checked><i></i></label></div>
+    <div id="b_hrs" hidden class="row"><input type="time" id="b_f" value="09:00"> עד <input type="time" id="b_t" value="13:00"></div>
+    <label class="f">הערה (רק בשבילך)</label><input type="text" class="w" id="b_n" maxlength="80">
+    <button class="btn full" id="b_add" style="margin-top:12px">הוספת חסימה</button>
+    ${list.map(b=>`<div class="row"><div class="g"><b>${fmtD(b.from_date)}${b.to_date!==b.from_date?' – '+fmtD(b.to_date):''} · ${b.all_day?'כל היום':b.from+'–'+b.to}</b><small>${esc(b.note)}</small></div><button class="btn del" data-delb="${b.id}">מחיקה</button></div>`).join('')}</div>`;
+  }
+  if(tab==='set'){
+    h+=`<div class="card"><h2>📅 יומן הגוגל שלך</h2>${c.connected?`<p class="h" style="margin:0">${c.ok?'מחובר ✓':'מחובר, אבל יש בעיה בגישה.'} <span dir="ltr">${esc(c.email||'')}</span></p><p class="h">כל מה שתפוס ביומן שלך נחסם לקביעה, ותורים חדשים אצלך נכנסים אליו לבד.</p><button class="btn sm ghost" id="gdis">ניתוק</button>${c.ok?'':' <button class="btn sm" id="gconn">חיבור מחדש</button>'}`
+      :`<p class="h">מתחברים עם חשבון הגוגל (המייל) שלך. אחרי זה כל מה שתפוס ביומן שלך נחסם לקביעה, ותורים חדשים אצלך נכנסים אליו לבד.</p><button class="btn full" id="gconn">📅 חיבור היומן שלי עם Google</button><p class="muted" style="font-size:13px;margin:8px 0 0">אם גוגל מציג "האפליקציה לא אומתה": "מתקדם" ← "מעבר אל Karin OS". זו המערכת של העסק.</p>`}</div>`;
+    const perm=('Notification' in window)?Notification.permission:'na';
+    h+=`<div class="card"><h2>🔔 התראות לטלפון</h2>${D.push_count&&perm==='granted'?'<p class="h" style="margin:0">פעיל ✓ תקבלי התראה על כל תור חדש אצלך, ביטול ואישור הגעה.</p>':IOS&&!STANDALONE?'<p class="h" style="margin:0">באייפון התראות עובדות רק מהאפליקציה: קודם מתקינים (למטה), פותחים מהאייקון, ואז מפעילים כאן.</p>':'<p class="h">תורים חדשים אצלך יקפצו לך בטלפון.</p><button class="btn full" id="apush">הפעלת התראות</button>'}</div>`;
+    if(!STANDALONE) h+=`<div class="card"><h2>📲 להתקין כאפליקציה</h2>${installEvt?'<button class="btn full" id="inst">התקנה</button>':IOS?'<p class="h" style="margin:0">בספארי: כפתור השיתוף <b>⬆︎</b> ← <b>"הוספה למסך הבית"</b>. חשוב לפתוח מהקישור שקיבלת, כדי שהאייקון יזכור את הכניסה.</p>':'<p class="h" style="margin:0">בכרום: תפריט שלוש הנקודות ← <b>"התקנת אפליקציה"</b> או "הוספה למסך הבית".</p>'}</div>`;
+  }
+  app.innerHTML=h; bind();
+}
+function bind(){
+  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
+  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours}:p)});
+  app.querySelectorAll('[data-h]').forEach(i=>i.onchange=()=>{const x=V.hours[i.dataset.h];x[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;mark();if(i.type==='checkbox')render()});
+  app.querySelectorAll('[data-delb]').forEach(b=>b.onclick=()=>{V.blocks=V.blocks.filter(x=>x.id!==b.dataset.delb);save()});
+  app.querySelectorAll('[data-delw]').forEach(b=>b.onclick=()=>{V.weekly=V.weekly.filter(x=>x.id!==b.dataset.delw);save()});
+  const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
+  const all=$('#b_all'); if(all) all.onchange=()=>{$('#b_hrs').hidden=all.checked};
+  on('b_add',()=>{const fd=$('#b_fd').value,td=$('#b_td').value||fd;if(!fd)return;const a=$('#b_all').checked;V.blocks.push({id:uid(),from_date:fd,to_date:td<fd?fd:td,all_day:a,from:a?'':$('#b_f').value,to:a?'':$('#b_t').value,note:$('#b_n').value});save()});
+  on('w_add',()=>{const f=$('#w_f').value,t=$('#w_t').value;if(!f||!t||t<=f)return;V.weekly.push({id:uid(),wd:+$('#w_wd').value,from:f,to:t,note:''});save()});
+  on('gconn',async()=>{const b=$('#gconn');b.disabled=true;b.textContent='פותח את גוגל…';try{const j=await call({mode:'staff_google_url'});location.href=j.url}catch(e){b.disabled=false;b.textContent='📅 חיבור היומן שלי עם Google';alertBox('לא הצלחתי לפתוח את גוגל. נסי שוב.')}});
+  on('gdis',async()=>{const b=$('#gdis');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='בטוחה? לחצי שוב';return}try{await call({mode:'staff_google_disconnect'});await load(true)}catch(e){alertBox('הניתוק נכשל')}});
+  on('inst',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()});
+  on('apush',async()=>{const b=$('#apush');b.disabled=true;b.textContent='רגע…';
+    try{if(!('PushManager' in window))throw 0;if(await Notification.requestPermission()!=='granted'){alertBox('ההתראות לא אושרו.');b.disabled=false;b.textContent='הפעלת התראות';return}
+      const reg=await navigator.serviceWorker.ready;const u=s=>{const q='='.repeat((4-s.length%4)%4);const r=atob((s+q).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+      const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u(D.vapid)});
+      await call({mode:'staff_push',sub:sub.toJSON()});await load(true)}
+    catch(e){alertBox('לא הצלחתי להפעיל התראות במכשיר הזה.');b.disabled=false;b.textContent='הפעלת התראות'}});
+}
+function alertBox(t){const d=document.createElement('div');d.className='box bad';d.textContent=t;app.prepend(d);setTimeout(()=>d.remove(),5000)}
+async function save(){
+  const b=$('#save');b.disabled=true;$('#dirty').textContent='שומרת…';$('#bar').hidden=false;
+  try{const j=await call({mode:'staff_save',value:V});V=j.value;D.me.value=V;dirty=false;$('#dirty').textContent='נשמר ✓';setTimeout(()=>{if(!dirty)$('#bar').hidden=true},1500);render()}
+  catch(e){$('#dirty').textContent='השמירה נכשלה. נסי שוב.'}
+  b.disabled=false;
+}
+$('#save').onclick=save;
+async function load(keep){
+  try{D=await call({mode:'staff_get'});if(!keep||!dirty)V=JSON.parse(JSON.stringify(D.me.value));render()}
+  catch(e){app.innerHTML=`<div class="center"><h2>${e.message==='forbidden'?'אין גישה':'לא הצלחנו לטעון'}</h2><p class="muted">${e.message==='forbidden'?'צריך להיכנס דרך הקישור האישי שקיבלת מרינת.':'בדקי את החיבור ונסי שוב.'}</p></div>`}
+}
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+if(!T){app.innerHTML=`<div class="card" style="margin-top:20px"><h2>כניסה</h2><p class="h">הדביקי כאן את הקישור האישי שקיבלת מרינת (פעם אחת בלבד במכשיר הזה).</p><input type="text" class="w" id="klink" dir="ltr" placeholder="https://glow.goldchain-ai.com/staff.html#k=…"><button class="btn full" id="kgo" style="margin-top:12px">כניסה</button></div>`;$('#kgo').onclick=()=>{const m=/k=([a-f0-9]{32,})/.exec($('#klink').value);if(!m){alertBox('זה לא הקישור הנכון');return}try{localStorage.setItem('glow_staff',m[1])}catch(e){}T=m[1];history.replaceState(null,'',location.pathname+'#k='+m[1]);load()}}
+else load();
+</script>
+</body>
+</html>

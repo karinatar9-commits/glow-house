@@ -71,6 +71,7 @@ label.f{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
 <header><b>Glow House</b><span>ניהול זימון התורים</span></header>
 <div id="app"><div class="center muted">טוען…</div></div>
 </div>
+<script src="cal.js"></script>
 <div class="bar" id="bar" hidden><div class="in"><small id="dirty"></small><button class="btn" id="save">שמירה</button></div></div>
 <script>
 const FN='https://tcnnmbmooynevstasgaj.supabase.co/functions/v1/glow-booking';
@@ -89,7 +90,8 @@ const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 async function call(body){const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,'x-admin-token':T},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'server');return j}
-let D=null,V=null,tab='today',dirty=false;
+let D=null,V=null,tab='today',dirty=false,SV={},sDirty=false;
+const staffName=id=>((D&&D.staff||[]).find(x=>x.id===id)||{}).name||id;
 const uid=()=>Math.random().toString(36).slice(2,10);
 function mark(){dirty=true;$('#bar').hidden=false;$('#dirty').textContent='יש שינויים שלא נשמרו'}
 const fmtD=d=>{const [y,m,dd]=d.split('-');return `${+dd}.${+m}.${y.slice(2)}`};
@@ -97,7 +99,7 @@ const todayStr=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusal
 
 function render(){
   const c=D.calendar, live=V.live;
-  let h=`<div class="tabs">${[['today','תורים'],['hours','שעות עבודה'],['blocks','חסימות'],['svc','טיפולים'],['more','הגדרות']].map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
+  let h=`<div class="tabs">${[['today','תורים'],['cal','יומן'],['hours','שעות עבודה'],['blocks','חסימות'],['svc','טיפולים'],...(D.staff||[]).map(x=>['st:'+x.id,x.name]),['more','הגדרות']].map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
   if(tab==='today'){
     if(window.__gOk!==undefined){h+=window.__gOk?'<div class="box ok">החיבור לגוגל הצליח ✓</div>':'<div class="box bad">החיבור לגוגל לא הושלם. נסי שוב.</div>';window.__gOk=undefined}
     {const t=todayStr(), tm=new Date(Date.parse(t+'T12:00:00Z')+Math.round(((+V.cancel_hours||0)+24)/24)*86400e3).toISOString().slice(0,10);
@@ -119,13 +121,31 @@ function render(){
     h+=`<div class="row"><div class="g"><b>הקישור ללקוחות</b><small dir="ltr" style="text-align:right;word-break:break-all">${esc(D.page)}</small></div><button class="btn sm ghost" id="copy">העתקה</button><a class="btn sm ghost" href="${esc(D.page)}?preview=1" target="_blank">תצוגה מקדימה</a></div>
     <div class="row"><div class="g"><b>התראות על תור חדש</b><small>${D.admin_push_count>0?'בהתראה לטלפון שלך':V.notify_email?'במייל ל-'+esc(V.notify_email)+' (עד שתפעילי התראות לטלפון)':'לא מוגדר'}</small></div></div></div>`;
     const up=D.bookings.filter(b=>new Date(b.ends_at)>new Date(Date.now()-3600e3));
+    h+=`<button class="btn ghost full" data-tab="cal" style="margin-bottom:12px">📅 מסך יומן — כל התורים לפי יום</button>`;
     h+=`<div class="card"><h2>תורים שנקבעו אונליין</h2><p class="h">רק תורים שנקבעו דרך הקישור. את כל היומן רואים ביומן גוגל.</p>`;
     if(!up.length) h+=`<div class="muted">עוד אין תורים.</div>`;
     let last='';
     for(const b of up){ const d=new Date(b.starts_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'}); if(d!==last){last=d;h+=`<div class="day">${d===todayStr()?'היום · ':''}יום ${DAYS[new Date(d+'T12:00:00Z').getUTCDay()]} ${fmtD(d)}</div>`}
       const tm=new Date(b.starts_at).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'}), x=b.status!=='confirmed';
-      h+=`<div class="row"><div class="g ${x?'cx':''}"><b>${tm} · ${esc(b.name)}</b><small>${esc(b.service_name)} · ${b.duration_min} דק׳ · <a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a>${b.deposit?` · מקדמה ${b.deposit.amount} ₪ ב${b.deposit.method==='bit'?'ביט':'פייבוקס'} ${b.deposit.status==='received'?'<span class="pill ok">התקבלה</span>':b.deposit.status==='missing'?'<span class="pill bad">לא התקבלה</span>':'<span class="pill warn">לבדוק</span>'}`:''}</small>${!x?`<br><small>${b.attend_confirmed_at?'<span class="pill ok">אישרה הגעה</span>':'<span class="pill warn">לא אישרה עדיין</span>'} ${b.reminders&&b.reminders.r24&&b.reminders.r24!=='failed'?'· תזכורת מוקדמת נשלחה':''}${b.reminders&&b.reminders.morning&&b.reminders.morning!=='failed'?' · תזכורת בוקר נשלחה':''}</small>`:''}${x&&b.deposit&&b.deposit.kept?' <span class="pill warn">ביטול מאוחר — המקדמה נשמרת</span>':''}${!x&&b.deposit&&b.deposit.status==='claimed'?`<span style="display:flex;gap:6px;margin-top:6px"><button class="btn sm ghost" data-dep="${b.id}" data-st="received">✓ המקדמה התקבלה</button><button class="btn sm ghost" data-dep="${b.id}" data-st="missing">✗ לא התקבלה</button></span>`:''}</div>${x?`<span class="pill bad">בוטל${b.cancelled_by==='client'?' ע״י הלקוחה':b.cancelled_by==='calendar'?' (נמחק מהיומן)':''}</span>`:`<button class="btn del" data-cancel="${b.id}">ביטול</button>`}</div>` }
+      h+=`<div class="row"><div class="g ${x?'cx':''}"><b>${tm} · ${esc(b.name)}</b><small>${esc(b.service_name)}${b.staff&&b.staff!=='rinat'?' · <b style="display:inline;color:#3d6fa8">אצל '+esc(staffName(b.staff))+'</b>':''} · ${b.duration_min} דק׳ · <a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a>${b.deposit?` · מקדמה ${b.deposit.amount} ₪ ב${b.deposit.method==='bit'?'ביט':'פייבוקס'} ${b.deposit.status==='received'?'<span class="pill ok">התקבלה</span>':b.deposit.status==='missing'?'<span class="pill bad">לא התקבלה</span>':'<span class="pill warn">לבדוק</span>'}`:''}</small>${!x?`<br><small>${b.attend_confirmed_at?'<span class="pill ok">אישרה הגעה</span>':'<span class="pill warn">לא אישרה עדיין</span>'} ${b.reminders&&b.reminders.r24&&b.reminders.r24!=='failed'?'· תזכורת מוקדמת נשלחה':''}${b.reminders&&b.reminders.morning&&b.reminders.morning!=='failed'?' · תזכורת בוקר נשלחה':''}</small>`:''}${x&&b.deposit&&b.deposit.kept?' <span class="pill warn">ביטול מאוחר — המקדמה נשמרת</span>':''}${!x&&b.deposit&&b.deposit.status==='claimed'?`<span style="display:flex;gap:6px;margin-top:6px"><button class="btn sm ghost" data-dep="${b.id}" data-st="received">✓ המקדמה התקבלה</button><button class="btn sm ghost" data-dep="${b.id}" data-st="missing">✗ לא התקבלה</button></span>`:''}</div>${x?`<span class="pill bad">בוטל${b.cancelled_by==='client'?' ע״י הלקוחה':b.cancelled_by==='calendar'?' (נמחק מהיומן)':''}</span>`:`<button class="btn del" data-cancel="${b.id}">ביטול</button>`}</div>` }
     h+=`</div>`;
+  }
+  if(tab==='cal'){ h+=`<div id="gcal"></div>`; }
+  if(tab.startsWith('st:')){
+    const x=(D.staff||[]).find(z=>'st:'+z.id===tab), W=SV[x.id]||(SV[x.id]=JSON.parse(JSON.stringify(x.value)));
+    const t=todayStr(), list=(W.blocks||[]).filter(b=>b.to_date>=t).sort((a,b)=>a.from_date.localeCompare(b.from_date));
+    h+=`<div class="card"><h2>${esc(x.name)}</h2><p class="h">${esc(x.name)} מקבלת קישור משלה לאפליקציה: שם היא מחברת את יומן הגוגל שלה עם המייל שלה, עורכת את הזמינות שלה ורואה את מסך היומן. היא לא רואה מחירים, הגדרות ומקדמות.</p>
+      <div class="row"><div class="g"><b>יומן גוגל</b><small>${x.calendar?'מחובר ✓ <span dir="ltr">'+esc(x.calendar)+'</span>':'עוד לא מחובר. עד שתחבר, הזמינות שלה נקבעת רק לפי השעות שכאן.'}</small></div></div>
+      <div class="row"><div class="g"><b>התראות לטלפון שלה</b><small>${x.push_count?'פעיל ✓':'עוד לא הופעל'}</small></div></div>
+      <div class="row"><div class="g"><b>הקישור של ${esc(x.name)}</b><small>${x.has_link?'כבר נוצר קישור. יצירת קישור חדש מבטלת את הקודם.':'עוד לא נוצר קישור.'}</small></div><button class="btn sm" id="slink" data-id="${x.id}">${x.has_link?'קישור חדש':'יצירת קישור'}</button></div><div id="slinkout"></div>
+      <div class="row"><div class="g"><b>טיפולים שלה</b><small>${V.services.filter(z=>(z.staff||['rinat']).includes(x.id)).map(z=>esc(z.name)).join(' · ')||'אין. מסמנים בלשונית "טיפולים".'}</small></div></div></div>
+      <div class="card"><h2>שעות העבודה של ${esc(x.name)}</h2><p class="h">גם ${esc(x.name)} יכולה לערוך אותן מהאפליקציה שלה.</p>${DAYS.map((n,d)=>{const y=W.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-sh="${d}" data-k="on" ${y.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${y.on?'':'hidden'}><input type="time" data-sh="${d}" data-k="from" value="${y.from}"> עד <input type="time" data-sh="${d}" data-k="to" value="${y.to}"></span><span class="muted" ${y.on?'hidden':''}>לא עובדת</span></div>`}).join('')}</div>
+      <div class="card"><h2>חסימות של ${esc(x.name)}</h2>${list.map(b=>`<div class="row"><div class="g"><b>${fmtD(b.from_date)}${b.to_date!==b.from_date?' – '+fmtD(b.to_date):''} · ${b.all_day?'כל היום':b.from+'–'+b.to}</b><small>${esc(b.note)}</small></div><button class="btn del" data-sdelb="${b.id}">מחיקה</button></div>`).join('')||'<div class="muted">אין חסימות.</div>'}
+      <div class="grid2" style="margin-top:10px"><div><label class="f">מתאריך</label><input type="date" class="w" id="sb_fd" min="${t}" value="${t}"></div><div><label class="f">עד תאריך</label><input type="date" class="w" id="sb_td" min="${t}" value="${t}"></div></div>
+      <div class="row"><div class="g"><b>כל היום</b></div><label class="sw"><input type="checkbox" id="sb_all" checked><i></i></label></div>
+      <div id="sb_hrs" hidden class="row"><input type="time" id="sb_f" value="09:00"> עד <input type="time" id="sb_t" value="13:00"></div>
+      <button class="btn ghost full" id="sb_add" style="margin-top:8px">הוספת חסימה</button></div>
+      <button class="btn full" id="ssave" data-id="${x.id}">שמירת הזמינות של ${esc(x.name)}</button>`;
   }
   if(tab==='hours'){
     h+=`<div class="card"><h2>שעות עבודה</h2><p class="h">בשעות האלה לקוחות יכולות לקבוע. מה שתפוס ביומן שלך נחסם ממילא.</p>${DAYS.map((n,d)=>{const x=V.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-h="${d}" data-k="on" ${x.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${x.on?'':'hidden'}><input type="time" data-h="${d}" data-k="from" value="${x.from}" aria-label="משעה"> עד <input type="time" data-h="${d}" data-k="to" value="${x.to}" aria-label="עד שעה"></span><span class="muted" ${x.on?'hidden':''}>סגור</span></div>`}).join('')}</div>
@@ -143,21 +163,13 @@ function render(){
     <div class="card"><h2>חסימות קרובות</h2>${list.map(b=>`<div class="row"><div class="g"><b>${fmtD(b.from_date)}${b.to_date!==b.from_date?' – '+fmtD(b.to_date):''} · ${b.all_day?'כל היום':b.from+'–'+b.to}</b><small>${esc(b.note)}</small></div><button class="btn del" data-delb="${b.id}">מחיקה</button></div>`).join('')||'<div class="muted">אין חסימות.</div>'}</div>`;
   }
   if(tab==='svc'){
-    h+=`<div class="card"><h2>טיפולים</h2><p class="h">משך הטיפול קובע כמה זמן נחסם ביומן. טיפול כבוי לא מוצג ללקוחות.</p>${V.services.map((s,i)=>`<div class="row"><label class="sw"><input type="checkbox" data-s="${i}" data-k="on" ${s.on?'checked':''}><i></i></label><div class="g"><input type="text" class="w" data-s="${i}" data-k="name" value="${esc(s.name)}" maxlength="60" aria-label="שם הטיפול"><small>${esc(s.cat)}</small></div><span><input type="number" data-s="${i}" data-k="min" value="${s.min}" min="5" max="600" step="5" aria-label="דקות"> דק׳</span><span><input type="number" data-s="${i}" data-k="price" value="${s.price??''}" min="0" aria-label="מחיר"> ₪</span>${V.deposit_on?`<span style="font-size:13px">מקדמה <input type="number" data-s="${i}" data-k="deposit" value="${s.deposit??''}" min="0" placeholder="${V.deposit_amount||0}" aria-label="מקדמה לטיפול"> ₪</span>`:''}</div>`).join('')}
+    h+=`<div class="card"><h2>טיפולים</h2><p class="h">משך הטיפול קובע כמה זמן נחסם ביומן. טיפול כבוי לא מוצג ללקוחות.${(D.staff||[]).length?' כשכמה מסומנות, הלקוחה רואה את השעות הפנויות של כולן, והתור נקבע אצל הראשונה ברשימה שפנויה.':''}</p>${V.services.map((s,i)=>`<div class="row"><label class="sw"><input type="checkbox" data-s="${i}" data-k="on" ${s.on?'checked':''}><i></i></label><div class="g"><input type="text" class="w" data-s="${i}" data-k="name" value="${esc(s.name)}" maxlength="60" aria-label="שם הטיפול"><small>${esc(s.cat)}</small></div><span><input type="number" data-s="${i}" data-k="min" value="${s.min}" min="5" max="600" step="5" aria-label="דקות"> דק׳</span><span><input type="number" data-s="${i}" data-k="price" value="${s.price??''}" min="0" aria-label="מחיר"> ₪</span>${(D.staff||[]).length?`<span style="font-size:13px;display:flex;gap:6px;align-items:center;flex-basis:100%">מי עושה: ${[{id:'rinat',name:'רינת'},...D.staff].map(p=>`<label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" data-sst="${i}" value="${p.id}" ${(s.staff||['rinat']).includes(p.id)?'checked':''}>${esc(p.name)}</label>`).join('')}</span>`:''}</div>`).join('')}
     <div class="row"><div class="g"><b>להציג מחירים ללקוחות</b></div><label class="sw"><input type="checkbox" data-v="show_prices" ${V.show_prices?'checked':''}><i></i></label></div>
     <button class="btn ghost full" id="s_add" style="margin-top:10px">+ טיפול חדש</button></div>`;
   }
   if(tab==='more'){
     const num=(k,l,sfx,min,max)=>`<div class="row"><div class="g"><b>${l}</b></div><span><input type="number" data-v="${k}" value="${V[k]}" min="${min}" max="${max}"> ${sfx}</span></div>`;
-    h+=`<div class="card"><h2>תקנון ללקוחות</h2><p class="h">הלקוחה חייבת לסמן שקראה ומסכימה לתקנון לפני שהתור נקבע. <b>{deposit}</b> ו-<b>{cancel_hours}</b> מתחלפים לבד בסכום המקדמה ובשעות הביטול.</p><textarea class="w" data-v="terms" rows="14" style="font:inherit;font-size:14px;line-height:1.6;border:1.5px solid var(--ln);border-radius:10px;padding:10px;width:100%">${esc(V.terms||'')}</textarea></div>
-    <div class="card"><h2>מקדמה לפני קביעת תור</h2><p class="h">הלקוחה מעבירה מקדמה בביט או בפייבוקס ומסמנת "העברתי", ורק אז התור נקבע. אצלך התור מסומן "לבדוק" עד שתאשרי שהכסף נכנס.</p>
-    <div class="row"><div class="g"><b>לבקש מקדמה</b></div><label class="sw"><input type="checkbox" data-v="deposit_on" ${V.deposit_on?'checked':''}><i></i></label></div>
-    ${num('deposit_amount','סכום המקדמה (לכל טיפול)','₪',0,5000)}
-    <label class="f">קישור תשלום בביט (מומלץ — פותח את ביט ישר עם הסכום)</label><input type="url" class="w" dir="ltr" data-v="bit_url" value="${esc(V.bit_url||'')}" placeholder="קישור תשלום ממורנינג">
-    <p class="h" style="margin:6px 0 0">יוצרים במורנינג ← קידום מכירות ← לינקים לתשלום, עם סכום המקדמה ותשלום בביט, ומדביקים כאן. בלי קישור, הלקוחה מעתיקה את המספר שלמטה ומעבירה בעצמה.</p>
-    <label class="f">מספר לביט (אם אין קישור)</label><input type="tel" class="w" dir="ltr" data-v="bit_phone" value="${esc(V.bit_phone||'')}" placeholder="0501234567">
-    <label class="f">קישור תשלום בפייבוקס (לא חובה)</label><input type="url" class="w" dir="ltr" data-v="paybox_url" value="${esc(V.paybox_url||'')}" placeholder="https://payboxapp.page.link/...">
-    <p class="h" style="margin-top:8px">אפשר לקבוע מקדמה אחרת לטיפול מסוים בלשונית "טיפולים".</p></div>
+    h+=`<div class="card"><h2>תקנון ללקוחות</h2><p class="h">הלקוחה חייבת לסמן שקראה ומסכימה לתקנון לפני שהתור נקבע. <b>{cancel_hours}</b> מתחלף לבד בשעות הביטול.</p><textarea class="w" data-v="terms" rows="14" style="font:inherit;font-size:14px;line-height:1.6;border:1.5px solid var(--ln);border-radius:10px;padding:10px;width:100%">${esc(V.terms||'')}</textarea></div>
     <div class="card"><h2>תזכורות ללקוחות</h2><p class="h">נשלחות לבד כהתראה לטלפון של לקוחה שאישרה התראות. בנוסף, כל בוקר מופיעה לך רשימת "תזכורות לשלוח" עם כפתור ווצאפ לכל לקוחה, כדי שגם מי שבאייפון תקבל תזכורת.</p>
     <div class="row"><div class="g"><b>יום לפני סוף זמן הביטול</b><small>כולל בקשה לאשר הגעה, כשעוד אפשר לבטל</small></div><label class="sw"><input type="checkbox" data-v="remind_24" ${V.remind_24!==false?'checked':''}><i></i></label></div>
     <div class="row"><div class="g"><b>בבוקר של התור</b></div><label class="sw"><input type="checkbox" data-v="remind_morning" ${V.remind_morning!==false?'checked':''}><i></i></label></div>
@@ -173,6 +185,19 @@ function render(){
 }
 function bind(){
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
+  const gc=$('#gcal'); if(gc&&window.GlowCal) GlowCal.render(gc,{bookings:D.bookings,staff:[{id:'rinat',name:'רינת',hours:V.hours},...(D.staff||[]).filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name,hours:(SV[x.id]||x.value).hours}))]});
+  app.querySelectorAll('[data-sst]').forEach(i=>i.onchange=()=>{const x=V.services[i.dataset.sst];let a=(x.staff||['rinat']).filter(z=>z!==i.value);if(i.checked)a.push(i.value);if(!a.length){i.checked=true;return}x.staff=a;mark()});
+  {const id=(tab.startsWith('st:')?tab.slice(3):''), W=id&&SV[id];
+   if(W){
+    app.querySelectorAll('[data-sh]').forEach(i=>i.onchange=()=>{const x=W.hours[i.dataset.sh];x[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;sDirty=true;if(i.type==='checkbox')render()});
+    app.querySelectorAll('[data-sdelb]').forEach(b=>b.onclick=()=>{W.blocks=W.blocks.filter(x=>x.id!==b.dataset.sdelb);sDirty=true;render()});
+    const sa=$('#sb_all'); if(sa) sa.onchange=()=>{$('#sb_hrs').hidden=sa.checked};
+    const sb=$('#sb_add'); if(sb) sb.onclick=()=>{const fd=$('#sb_fd').value,td=$('#sb_td').value||fd;if(!fd)return;const a=$('#sb_all').checked;W.blocks.push({id:uid(),from_date:fd,to_date:td<fd?fd:td,all_day:a,from:a?'':$('#sb_f').value,to:a?'':$('#sb_t').value,note:''});sDirty=true;render()};
+    const ss=$('#ssave'); if(ss) ss.onclick=async()=>{ss.disabled=true;ss.textContent='שומרת…';try{const j=await call({mode:'admin_staff_save',id,value:W});SV[id]=j.value;sDirty=false;await load(true);ss.textContent='נשמר ✓'}catch(e){alertBox('השמירה נכשלה. נסי שוב.');ss.disabled=false}};
+    const sl=$('#slink'); if(sl) sl.onclick=async()=>{if(sl.dataset.sure!=='1'&&sl.textContent==='קישור חדש'){sl.dataset.sure='1';sl.textContent='הקודם יפסיק לעבוד. ליצור?';return}sl.disabled=true;
+      try{const j=await call({mode:'admin_staff_link',id});$('#slinkout').innerHTML=`<div class="box ok" style="word-break:break-all"><b>הקישור האישי:</b><br><span dir="ltr">${esc(j.link)}</span><br><button class="btn sm" id="slcopy" style="margin-top:8px">העתקה</button> <a class="btn sm ghost" href="https://wa.me/?text=${encodeURIComponent('הקישור שלך לאפליקציית התורים של Glow House:\n'+j.link)}" target="_blank">שליחה בווצאפ</a></div>`;
+        $('#slcopy').onclick=async()=>{try{await navigator.clipboard.writeText(j.link);$('#slcopy').textContent='הועתק ✓'}catch(e){}};sl.textContent='נוצר ✓'}catch(e){alertBox('לא הצלחתי ליצור קישור.');sl.disabled=false}};
+   }}
   app.querySelectorAll('[data-h]').forEach(i=>i.onchange=()=>{const x=V.hours[i.dataset.h];x[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;mark();if(i.type==='checkbox')render()});
   app.querySelectorAll('[data-s]').forEach(i=>i.onchange=()=>{const x=V.services[i.dataset.s],k=i.dataset.k;x[k]=i.type==='checkbox'?i.checked:i.type==='number'?(i.value===''?null:+i.value):i.value;mark()});
   app.querySelectorAll('[data-v]').forEach(i=>i.onchange=()=>{const k=i.dataset.v;V[k]=i.type==='checkbox'?i.checked:(i.type==='number'||i.tagName==='SELECT')?+i.value:i.value;mark()});
@@ -219,10 +244,10 @@ async function save(){
 }
 $('#save').onclick=save;
 async function load(keep){
-  try{D=await call({mode:'admin_get'});if(!keep||!dirty)V=JSON.parse(JSON.stringify(D.value));render()}
+  try{D=await call({mode:'admin_get'});if(!keep||!dirty)V=JSON.parse(JSON.stringify(D.value));if(!sDirty)SV={};if(tab.startsWith('st:')&&!(D.staff||[]).some(x=>'st:'+x.id===tab))tab='today';render()}
   catch(e){app.innerHTML=`<div class="center"><h2>${e.message==='forbidden'?'אין גישה':'לא הצלחנו לטעון'}</h2><p class="muted">${e.message==='forbidden'?'צריך להיכנס דרך הקישור האישי שקיבלת מקרין.':'בדקי את החיבור ונסי שוב.'}</p></div>`}
 }
-addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(dirty||sDirty){e.preventDefault();e.returnValue=''}});
 if(!T){app.innerHTML=`<div class="card" style="margin-top:20px"><h2>כניסה למסך הניהול</h2><p class="h">הדביקי כאן את הקישור האישי שקיבלת מקרין (פעם אחת בלבד במכשיר הזה).</p><input type="text" class="w" id="klink" dir="ltr" placeholder="https://glow.goldchain-ai.com/admin.html#k=…"><button class="btn full" id="kgo" style="margin-top:12px">כניסה</button></div>`;$('#kgo').onclick=()=>{const m=/k=([a-f0-9]{32,})/.exec($('#klink').value);if(!m){alertBox('זה לא הקישור הנכון');return}try{localStorage.setItem('glow_admin',m[1])}catch(e){}T=m[1];history.replaceState(null,'',location.pathname+'#k='+m[1]);load()}}
 else load();
 </script>
