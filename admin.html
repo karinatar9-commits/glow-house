@@ -71,7 +71,7 @@ label.f{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
 <header><b>Glow House</b><span>ניהול זימון התורים</span></header>
 <div id="app"><div class="center muted">טוען…</div></div>
 </div>
-<script src="cal.js"></script>
+<script src="cal.js"></script><script src="avail.js"></script>
 <div class="bar" id="bar" hidden><div class="in"><small id="dirty"></small><button class="btn" id="save">שמירה</button></div></div>
 <script>
 const FN='https://tcnnmbmooynevstasgaj.supabase.co/functions/v1/glow-booking';
@@ -99,7 +99,7 @@ const todayStr=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusal
 
 function render(){
   const c=D.calendar, live=V.live;
-  let h=`<div class="tabs">${[['today','תורים'],['cal','יומן'],['hours','שעות עבודה'],['blocks','חסימות'],['svc','טיפולים'],...(D.staff||[]).map(x=>['st:'+x.id,x.name]),['more','הגדרות']].map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
+  let h=`<div class="tabs">${[['today','תורים'],['cal','יומן'],['hours','זמינות'],['blocks','חסימות'],['svc','טיפולים'],...(D.staff||[]).map(x=>['st:'+x.id,x.name]),['more','הגדרות']].map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
   if(tab==='today'){
     if(window.__gOk!==undefined){h+=window.__gOk?'<div class="box ok">החיבור לגוגל הצליח ✓</div>':'<div class="box bad">החיבור לגוגל לא הושלם. נסי שוב.</div>';window.__gOk=undefined}
     {const t=todayStr(), tm=new Date(Date.parse(t+'T12:00:00Z')+Math.round(((+V.cancel_hours||0)+24)/24)*86400e3).toISOString().slice(0,10);
@@ -139,7 +139,8 @@ function render(){
       <div class="row"><div class="g"><b>התראות לטלפון שלה</b><small>${x.push_count?'פעיל ✓':'עוד לא הופעל'}</small></div></div>
       <div class="row"><div class="g"><b>הקישור של ${esc(x.name)}</b><small>${x.has_link?'כבר נוצר קישור. יצירת קישור חדש מבטלת את הקודם.':'עוד לא נוצר קישור.'}</small></div><button class="btn sm" id="slink" data-id="${x.id}">${x.has_link?'קישור חדש':'יצירת קישור'}</button></div><div id="slinkout"></div>
       <div class="row"><div class="g"><b>טיפולים שלה</b><small>${V.services.filter(z=>(z.staff||['rinat']).includes(x.id)).map(z=>esc(z.name)).join(' · ')||'אין. מסמנים בלשונית "טיפולים".'}</small></div></div></div>
-      <div class="card"><h2>שעות העבודה של ${esc(x.name)}</h2><p class="h">גם ${esc(x.name)} יכולה לערוך אותן מהאפליקציה שלה.</p>${DAYS.map((n,d)=>{const y=W.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-sh="${d}" data-k="on" ${y.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${y.on?'':'hidden'}><input type="time" data-sh="${d}" data-k="from" value="${y.from}"> עד <input type="time" data-sh="${d}" data-k="to" value="${y.to}"></span><span class="muted" ${y.on?'hidden':''}>לא עובדת</span></div>`}).join('')}</div>
+      <div class="card"><h2>הזמינות של ${esc(x.name)} לפי תאריך</h2><p class="h">גם ${esc(x.name)} יכולה לערוך את זה מהאפליקציה שלה.</p><div id="savail"></div></div>
+      <div class="card"><h2>השעות הקבועות של ${esc(x.name)}</h2>${DAYS.map((n,d)=>{const y=W.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-sh="${d}" data-k="on" ${y.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${y.on?'':'hidden'}><input type="time" data-sh="${d}" data-k="from" value="${y.from}"> עד <input type="time" data-sh="${d}" data-k="to" value="${y.to}"></span><span class="muted" ${y.on?'hidden':''}>לא עובדת</span></div>`}).join('')}</div>
       <div class="card"><h2>חסימות של ${esc(x.name)}</h2>${list.map(b=>`<div class="row"><div class="g"><b>${fmtD(b.from_date)}${b.to_date!==b.from_date?' – '+fmtD(b.to_date):''} · ${b.all_day?'כל היום':b.from+'–'+b.to}</b><small>${esc(b.note)}</small></div><button class="btn del" data-sdelb="${b.id}">מחיקה</button></div>`).join('')||'<div class="muted">אין חסימות.</div>'}
       <div class="grid2" style="margin-top:10px"><div><label class="f">מתאריך</label><input type="date" class="w" id="sb_fd" min="${t}" value="${t}"></div><div><label class="f">עד תאריך</label><input type="date" class="w" id="sb_td" min="${t}" value="${t}"></div></div>
       <div class="row"><div class="g"><b>כל היום</b></div><label class="sw"><input type="checkbox" id="sb_all" checked><i></i></label></div>
@@ -148,7 +149,8 @@ function render(){
       <button class="btn full" id="ssave" data-id="${x.id}">שמירת הזמינות של ${esc(x.name)}</button>`;
   }
   if(tab==='hours'){
-    h+=`<div class="card"><h2>שעות עבודה</h2><p class="h">בשעות האלה לקוחות יכולות לקבוע. מה שתפוס ביומן שלך נחסם ממילא.</p>${DAYS.map((n,d)=>{const x=V.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-h="${d}" data-k="on" ${x.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${x.on?'':'hidden'}><input type="time" data-h="${d}" data-k="from" value="${x.from}" aria-label="משעה"> עד <input type="time" data-h="${d}" data-k="to" value="${x.to}" aria-label="עד שעה"></span><span class="muted" ${x.on?'hidden':''}>סגור</span></div>`}).join('')}</div>
+    h+=`<div class="card"><h2>זמינות לפי תאריך</h2><p class="h">לוחצים על תאריך כדי לפתוח או לסגור אותו, לשנות את השעות שלו או לחסום בו שעות. מה שתפוס ביומן הגוגל שלך נחסם ממילא.</p><div id="avail"></div></div>
+    <div class="card"><h2>שעות קבועות</h2><p class="h">השעות הרגילות לכל יום בשבוע. תאריך שלא שינית מקבל את השעות האלה.</p>${DAYS.map((n,d)=>{const x=V.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-h="${d}" data-k="on" ${x.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${x.on?'':'hidden'}><input type="time" data-h="${d}" data-k="from" value="${x.from}" aria-label="משעה"> עד <input type="time" data-h="${d}" data-k="to" value="${x.to}" aria-label="עד שעה"></span><span class="muted" ${x.on?'hidden':''}>סגור</span></div>`}).join('')}</div>
     <div class="card"><h2>הפסקה קבועה</h2><p class="h">שעות שחסומות כל שבוע, למשל הפסקת צהריים.</p>${V.weekly.map(b=>`<div class="row"><div class="g"><b>יום ${DAYS[b.wd]} · ${b.from}–${b.to}</b><small>${esc(b.note)}</small></div><button class="btn del" data-delw="${b.id}">מחיקה</button></div>`).join('')||'<div class="muted">אין הפסקות קבועות.</div>'}
     <div class="row"><select id="w_wd">${DAYS.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><input type="time" id="w_f" value="13:00"> עד <input type="time" id="w_t" value="14:00"><button class="btn sm" id="w_add">הוספה</button></div></div>`;
   }
@@ -185,10 +187,12 @@ function render(){
 }
 function bind(){
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
-  const gc=$('#gcal'); if(gc&&window.GlowCal) GlowCal.render(gc,{bookings:D.bookings,staff:[{id:'rinat',name:'רינת',hours:V.hours},...(D.staff||[]).filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name,hours:(SV[x.id]||x.value).hours}))]});
+  const gc=$('#gcal'); if(gc&&window.GlowCal) GlowCal.render(gc,{bookings:D.bookings,staff:[{id:'rinat',name:'רינת',hours:V.hours,dates:V.dates,dates_only:V.dates_only},...(D.staff||[]).filter(x=>x.active!==false).map(x=>{const w=SV[x.id]||x.value;return {id:x.id,name:x.name,hours:w.hours,dates:w.dates,dates_only:w.dates_only}})]});
+  const av=$('#avail'); if(av&&window.GlowAvail) GlowAvail.render(av,V,{horizon:V.horizon_days,onChange:mark});
   app.querySelectorAll('[data-sst]').forEach(i=>i.onchange=()=>{const x=V.services[i.dataset.sst];let a=(x.staff||['rinat']).filter(z=>z!==i.value);if(i.checked)a.push(i.value);if(!a.length){i.checked=true;return}x.staff=a;mark()});
   {const id=(tab.startsWith('st:')?tab.slice(3):''), W=id&&SV[id];
    if(W){
+    const sav=$('#savail'); if(sav&&window.GlowAvail) GlowAvail.render(sav,W,{horizon:V.horizon_days,onChange:()=>{sDirty=true}});
     app.querySelectorAll('[data-sh]').forEach(i=>i.onchange=()=>{const x=W.hours[i.dataset.sh];x[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;sDirty=true;if(i.type==='checkbox')render()});
     app.querySelectorAll('[data-sdelb]').forEach(b=>b.onclick=()=>{W.blocks=W.blocks.filter(x=>x.id!==b.dataset.sdelb);sDirty=true;render()});
     const sa=$('#sb_all'); if(sa) sa.onchange=()=>{$('#sb_hrs').hidden=sa.checked};

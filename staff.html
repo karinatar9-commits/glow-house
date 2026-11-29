@@ -71,7 +71,7 @@ label.f{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
 <header><b>Glow House</b><span id="who">היומן שלי</span></header>
 <div id="app"><div class="center muted">טוען…</div></div>
 </div>
-<script src="cal.js"></script>
+<script src="cal.js"></script><script src="avail.js"></script>
 <div class="bar" id="bar" hidden><div class="in"><small id="dirty"></small><button class="btn" id="save">שמירה</button></div></div>
 <script>
 const FN='https://tcnnmbmooynevstasgaj.supabase.co/functions/v1/glow-booking';
@@ -112,7 +112,8 @@ function render(){
   }
   if(tab==='hours'){
     const t=todayStr(), list=V.blocks.filter(b=>b.to_date>=t).sort((a,b)=>a.from_date.localeCompare(b.from_date));
-    h+=`<div class="card"><h2>שעות עבודה</h2><p class="h">בשעות האלה לקוחות יכולות לקבוע אצלך${D.services.length?' ('+D.services.map(esc).join(', ')+')':''}. מה שתפוס ביומן הגוגל שלך נחסם ממילא.</p>${DAYS.map((n,d)=>{const x=V.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-h="${d}" data-k="on" ${x.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${x.on?'':'hidden'}><input type="time" data-h="${d}" data-k="from" value="${x.from}" aria-label="משעה"> עד <input type="time" data-h="${d}" data-k="to" value="${x.to}" aria-label="עד שעה"></span><span class="muted" ${x.on?'hidden':''}>לא עובדת</span></div>`}).join('')}</div>
+    h+=`<div class="card"><h2>זמינות לפי תאריך</h2><p class="h">לוחצים על תאריך כדי לפתוח או לסגור אותו, לשנות את השעות שלו או לחסום בו שעות. אחרי שינוי לוחצים "שמירה" למטה.</p><div id="avail"></div></div>
+    <div class="card"><h2>שעות קבועות</h2><p class="h">בשעות האלה לקוחות יכולות לקבוע אצלך${D.services.length?' ('+D.services.map(esc).join(', ')+')':''}. מה שתפוס ביומן הגוגל שלך נחסם ממילא.</p>${DAYS.map((n,d)=>{const x=V.hours[d];return `<div class="row"><label class="sw"><input type="checkbox" data-h="${d}" data-k="on" ${x.on?'checked':''}><i></i></label><div class="g"><b>${n}</b></div><span ${x.on?'':'hidden'}><input type="time" data-h="${d}" data-k="from" value="${x.from}" aria-label="משעה"> עד <input type="time" data-h="${d}" data-k="to" value="${x.to}" aria-label="עד שעה"></span><span class="muted" ${x.on?'hidden':''}>לא עובדת</span></div>`}).join('')}</div>
     <div class="card"><h2>הפסקה קבועה</h2><p class="h">שעות שחסומות כל שבוע.</p>${V.weekly.map(b=>`<div class="row"><div class="g"><b>יום ${DAYS[b.wd]} · ${b.from}–${b.to}</b></div><button class="btn del" data-delw="${b.id}">מחיקה</button></div>`).join('')||'<div class="muted">אין הפסקות קבועות.</div>'}
     <div class="row"><select id="w_wd">${DAYS.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><input type="time" id="w_f" value="13:00"> עד <input type="time" id="w_t" value="14:00"><button class="btn sm" id="w_add">הוספה</button></div></div>
     <div class="card"><h2>חסימה (חופש, יום חופשי, כמה שעות)</h2>
@@ -134,7 +135,8 @@ function render(){
 }
 function bind(){
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
-  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours}:p)});
+  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours,dates:V.dates,dates_only:V.dates_only}:p)});
+  const av=$('#avail'); if(av) GlowAvail.render(av,V,{horizon:30,onChange:mark});
   app.querySelectorAll('[data-h]').forEach(i=>i.onchange=()=>{const x=V.hours[i.dataset.h];x[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;mark();if(i.type==='checkbox')render()});
   app.querySelectorAll('[data-delb]').forEach(b=>b.onclick=()=>{V.blocks=V.blocks.filter(x=>x.id!==b.dataset.delb);save()});
   app.querySelectorAll('[data-delw]').forEach(b=>b.onclick=()=>{V.weekly=V.weekly.filter(x=>x.id!==b.dataset.delw);save()});

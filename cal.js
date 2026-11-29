@@ -26,7 +26,7 @@
 .gc-e b{display:block;font-size:12px}.gc-off{position:absolute;inset-inline:0;background:repeating-linear-gradient(45deg,#f4eee7,#f4eee7 6px,#fbf8f4 6px,#fbf8f4 12px)}
 .gc-now{position:absolute;inset-inline:0;height:2px;background:#d0453a;z-index:2}
 .gc-d{margin-top:10px}`;
-  function hoursOf(p,d){const h=p.hours&&p.hours[wd(d)];return h&&h.on?[toM(h.from),toM(h.to)]:null}
+  function hoursOf(p,d){const h=(p.dates&&p.dates[d])||(p.dates_only?null:p.hours&&p.hours[wd(d)]);return h&&h.on?[toM(h.from),toM(h.to)]:null}
   function toM(s){const m=/^(\d+):(\d+)$/.exec(s||'');return m?+m[1]*60+ +m[2]:NaN}
   function render(el,o){
     if(!document.getElementById('gc-css')){const st=document.createElement('style');st.id='gc-css';st.textContent=css;document.head.appendChild(st)}
