@@ -99,6 +99,7 @@ function render(){
   $('#who').textContent='היומן של '+me.name;
   let h=`<div class="tabs">${[['cal','יומן'],['mine','התורים שלי'],['hours','הזמינות שלי'],['set','חיבורים']].map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
   if(window.__gOk!==undefined){h+=window.__gOk?'<div class="box ok">היומן חובר ✓</div>':'<div class="box bad">החיבור לגוגל לא הושלם. נסי שוב.</div>';window.__gOk=undefined;tab='set'}
+  if(c.ok&&!c.all) h+=`<div class="box warn"><b>צריך לחבר את היומן מחדש פעם אחת</b>, כדי שאירועים מכל היומנים שלך בגוגל (לא רק הראשי) יחסמו את הזמן שלך. <button class="btn sm" id="gconn2" style="margin-top:6px">חיבור מחדש</button></div>`;
   if(!c.ok&&tab!=='set') h+=`<div class="box warn">${c.connected?'יש בעיה בחיבור ליומן הגוגל שלך.':'היומן שלך עוד לא מחובר.'} <button class="btn sm" data-tab="set" style="margin-inline-start:6px">לחיבור</button></div>`;
   if(tab==='cal') h+=`<div id="gcal"></div>`;
   if(tab==='mine'){
@@ -145,6 +146,7 @@ function bind(){
   on('b_add',()=>{const fd=$('#b_fd').value,td=$('#b_td').value||fd;if(!fd)return;const a=$('#b_all').checked;V.blocks.push({id:uid(),from_date:fd,to_date:td<fd?fd:td,all_day:a,from:a?'':$('#b_f').value,to:a?'':$('#b_t').value,note:$('#b_n').value});save()});
   on('w_add',()=>{const f=$('#w_f').value,t=$('#w_t').value;if(!f||!t||t<=f)return;V.weekly.push({id:uid(),wd:+$('#w_wd').value,from:f,to:t,note:''});save()});
   on('gconn',async()=>{const b=$('#gconn');b.disabled=true;b.textContent='פותח את גוגל…';try{const j=await call({mode:'staff_google_url'});location.href=j.url}catch(e){b.disabled=false;b.textContent='📅 חיבור היומן שלי עם Google';alertBox('לא הצלחתי לפתוח את גוגל. נסי שוב.')}});
+  on('gconn2',async()=>{const b=$('#gconn2');b.disabled=true;try{const j=await call({mode:'staff_google_url'});location.href=j.url}catch(e){b.disabled=false;alertBox('לא הצלחתי לפתוח את גוגל. נסי שוב.')}});
   on('gdis',async()=>{const b=$('#gdis');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='בטוחה? לחצי שוב';return}try{await call({mode:'staff_google_disconnect'});await load(true)}catch(e){alertBox('הניתוק נכשל')}});
   on('inst',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;render()});
   on('apush',async()=>{const b=$('#apush');b.disabled=true;b.textContent='רגע…';
