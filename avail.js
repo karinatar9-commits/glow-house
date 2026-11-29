@@ -1,5 +1,5 @@
-// Availability by date (Rinat's app and the staff app): each date in the coming weeks — open or closed, its hours,
-// and blocked hours on that date. A date without its own setting follows the fixed weekly hours (unless "only dates
+// Availability by date (Rinat's app and the staff app): each date in the coming weeks — open or closed and its
+// hours; everything outside those hours is closed. A date without its own setting follows the fixed weekly hours (unless "only dates
 // I opened" is on). Edits change the object W in place and call onChange.
 (function(){
   const TZ='Asia/Jerusalem', DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
@@ -31,8 +31,7 @@
       if(open===d){
         h+=`<div class="av-ed"><div class="r"><label class="sw"><input type="checkbox" data-avon="${d}" ${e.on?'checked':''}><i></i></label><b>${e.on?'פתוח':'סגור'} ביום הזה</b></div>
         ${e.on?`<div class="r">משעה <input type="time" data-avf="${d}" value="${e.from}"> עד <input type="time" data-avt="${d}" value="${e.to}"></div>`:''}
-        ${bl.map(b=>`<div class="r"><span class="av-chip" style="margin:0">חסום ${b.all_day?'כל היום':b.from+'–'+b.to}${b.from_date!==b.to_date?' ('+fmt(b.from_date)+'–'+fmt(b.to_date)+')':''}</span>${b.from_date===b.to_date?`<button class="btn del" data-avdel="${b.id}">הסרה</button>`:'<small class="muted">חסימה של כמה ימים — עורכים בלשונית "חסימות"</small>'}</div>`).join('')}
-        ${e.on?`<div class="r">חסימת שעות: <input type="time" data-avbf="${d}" value="13:00"> עד <input type="time" data-avbt="${d}" value="14:00"><button class="btn sm" data-avbadd="${d}">חסימה</button></div>`:''}
+        ${e.on?'<p class="muted" style="font-size:13px;margin:2px 0 6px">מחוץ לשעות האלה היום סגור.</p>':''}${bl.map(b=>`<div class="r"><span class="av-chip" style="margin:0">חסום ${b.all_day?'כל היום':b.from+'–'+b.to}${b.from_date!==b.to_date?' ('+fmt(b.from_date)+'–'+fmt(b.to_date)+')':''}</span>${b.from_date===b.to_date?`<button class="btn del" data-avdel="${b.id}">הסרה</button>`:'<small class="muted">חסימה של כמה ימים — עורכים בלשונית "חסימות"</small>'}</div>`).join('')}
         ${e.own?`<button class="btn sm ghost" data-avreset="${d}">${W.dates_only?'ביטול הפתיחה של התאריך':'חזרה לשעות הקבועות'}</button>`:''}</div>`;
       }
       h+=`</div>`;
