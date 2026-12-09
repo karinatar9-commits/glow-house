@@ -89,6 +89,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 async function call(body){const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,'x-staff-token':T},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'server');return j}
 let D=null,V=null,tab='cal',dirty=false;
+async function moveCall(id,start,force){try{const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,'x-staff-token':T},body:JSON.stringify({mode:'staff_move',id,start,force})});return await r.json()}catch(e){return {error:'server'}}}
 const uid=()=>Math.random().toString(36).slice(2,10);
 function mark(){dirty=true;$('#bar').hidden=false;$('#dirty').textContent='יש שינויים שלא נשמרו'}
 const fmtD=d=>{const [y,m,dd]=d.split('-');return `${+dd}.${+m}.${y.slice(2)}`};
@@ -108,8 +109,8 @@ function render(){
     if(!up.length) h+=`<div class="muted">אין תורים קרובים.</div>`;
     for(const b of up){const d=new Date(b.starts_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'});if(d!==last){last=d;h+=`<div class="day">${d===todayStr()?'היום · ':''}יום ${DAYS[new Date(d+'T12:00:00Z').getUTCDay()]} ${fmtD(d)}</div>`}
       const tm=new Date(b.starts_at).toLocaleTimeString('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit'});
-      h+=`<div class="row"><div class="g"><b>${tm} · ${esc(b.name)}</b><small>${esc(b.service_name)} · ${b.duration_min} דק׳${b.phone?` · <a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a>`:''}</small></div>${b.attend_confirmed_at?'<span class="pill ok">אישרה הגעה</span>':''}</div>`}
-    h+=`</div><p class="muted" style="font-size:13px">ביטול או שינוי של תור — דרך רינת.</p>`;
+      h+=`<div class="row"><div class="g"><b>${tm} · ${esc(b.name)}</b><small>${esc(b.service_name)} · ${b.duration_min} דק׳${b.phone?` · <a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a>`:''}</small></div>${b.attend_confirmed_at?'<span class="pill ok">אישרה הגעה</span>':''}<button class="btn sm ghost" data-mvb="${b.id}">הזזה</button></div>`}
+    h+=`</div><p class="muted" style="font-size:13px">להזזת תור: "הזזה", או לחיצה על התור במסך היומן. ביטול — דרך רינת.</p>`;
   }
   if(tab==='hours'){
     const t=todayStr(), list=V.blocks.filter(b=>b.to_date>=t).sort((a,b)=>a.from_date.localeCompare(b.from_date));
@@ -136,7 +137,8 @@ function render(){
 }
 function bind(){
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
-  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{gbusy:D.gbusy,bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours,dates:V.dates,dates_only:V.dates_only,blocks:V.blocks,weekly:V.weekly}:p)});
+  app.querySelectorAll('[data-mvb]').forEach(x=>x.onclick=()=>{const b=D.bookings.find(y=>y.id===x.dataset.mvb);if(!b)return;GlowCal.focus(b,true);tab='cal';render();scrollTo(0,0)});
+  const gc=$('#gcal'); if(gc) GlowCal.render(gc,{move:moveCall,canMove:b=>b.staff===D.me.id,reload:()=>load(true),gbusy:D.gbusy,bookings:D.bookings,staff:D.staff.map(p=>p.id===D.me.id?{...p,hours:V.hours,dates:V.dates,dates_only:V.dates_only,blocks:V.blocks,weekly:V.weekly}:p)});
   const av=$('#avail'); if(av) GlowAvail.render(av,V,{horizon:30,onChange:mark});
   app.querySelectorAll('[data-h]').forEach(i=>i.onchange=()=>{const x=V.hours[i.dataset.h];x[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;mark();if(i.type==='checkbox')render()});
   app.querySelectorAll('[data-delb]').forEach(b=>b.onclick=()=>{V.blocks=V.blocks.filter(x=>x.id!==b.dataset.delb);save()});

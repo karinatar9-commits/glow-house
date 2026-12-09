@@ -10,7 +10,7 @@
   const add=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*86400e3).toISOString().slice(0,10);
   const wd=d=>new Date(d+'T12:00:00Z').getUTCDay();
   const fmt=d=>{const [,m,dd]=d.split('-');return `${+dd}.${+m}`};
-  let day=today(), open='';
+  let day=today(), open='', mv='', mvMsg='';
   const css=`.gc-nav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.gc-nav b{flex:1;text-align:center;font-size:16px}
 .gc-nav button,.gc-strip button{font:inherit;border:1.5px solid var(--ln);background:var(--card);border-radius:10px;padding:6px 12px;cursor:pointer;color:var(--ink)}
 .gc-strip{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none}.gc-strip::-webkit-scrollbar{display:none}
@@ -61,7 +61,11 @@
     h+=`</div>`;
     const sel=list.find(b=>b.id===open);
     if(sel){const s=minOf(sel.starts_at),p=staff.find(x=>x.id===(sel.staff||'rinat'));
-      h+=`<div class="card gc-d"><h2>${esc(sel.name)}</h2><p class="h" style="margin:0">${esc(sel.service_name)} · ${hhmm(s)}–${hhmm(s+sel.duration_min)}${p&&staff.length>1?' · אצל '+esc(p.name):''}${sel.phone?` · <a href="tel:${esc(sel.phone)}" dir="ltr">${esc(sel.phone)}</a>`:''}${sel.attend_confirmed_at?' · <span class="pill ok">אישרה הגעה</span>':''}</p></div>`}
+      const canMv=o.move&&(!o.canMove||o.canMove(sel));
+      h+=`<div class="card gc-d"><h2>${esc(sel.name)}</h2><p class="h" style="margin:0">${esc(sel.service_name)} · <span dir="ltr">${hhmm(s)}–${hhmm(s+sel.duration_min)}</span>${p&&staff.length>1?' · אצל '+esc(p.name):''}${sel.phone?` · <a href="tel:${esc(sel.phone)}" dir="ltr">${esc(sel.phone)}</a>`:''}${sel.attend_confirmed_at?' · <span class="pill ok">אישרה הגעה</span>':''}</p>
+      ${mvMsg?`<div style="margin-top:10px">${mvMsg}</div>`:''}
+      ${canMv&&mv!==sel.id?`<button class="btn sm ghost" data-gmv="${esc(sel.id)}" style="margin-top:10px">🔁 הזזת התור</button>`:''}
+      ${canMv&&mv===sel.id?`<div class="gc-mv" style="margin-top:12px"><b>להזיז ל:</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input type="date" id="gmd" value="${day}" min="${today()}"><input type="time" id="gmt" step="300" value="${hhmm(s)}"></div><div id="gmerr"></div><button class="btn sm" id="gmgo">שמירה</button> <button class="btn sm ghost" id="gmx">ביטול</button></div>`:''}</div>`}
     else if(!list.length) h+=`<p class="muted" style="text-align:center;margin:12px 0">אין תורים ביום הזה.</p>`;
     else h+=`<p class="muted" style="text-align:center;font-size:13px;margin:10px 0">לחיצה על תור מציגה את הפרטים.</p>`;
     el.innerHTML=h;
@@ -69,7 +73,25 @@
     el.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{day=add(day,+b.dataset.gd);open='';re()});
     el.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{day=b.dataset.gs;open='';re()});
     el.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{day=today();open='';re()});
-    el.querySelectorAll('[data-ge]').forEach(b=>b.onclick=()=>{open=open===b.dataset.ge?'':b.dataset.ge;re()});
+    el.querySelectorAll('[data-ge]').forEach(b=>b.onclick=()=>{open=open===b.dataset.ge?'':b.dataset.ge;mv='';mvMsg='';re()});
+    el.querySelectorAll('[data-gmv]').forEach(b=>b.onclick=()=>{mv=b.dataset.gmv;mvMsg='';re()});
+    const gx=el.querySelector('#gmx'); if(gx) gx.onclick=()=>{mv='';re()};
+    const gg=el.querySelector('#gmgo'); if(gg){ let force=false; gg.onclick=async()=>{
+      const dd=el.querySelector('#gmd').value, tt=el.querySelector('#gmt').value, er=el.querySelector('#gmerr'); if(!dd||!tt)return;
+      gg.disabled=true; gg.textContent='מזיזה…';
+      const j=await o.move(mv,dd+'T'+tt,force);
+      if(j&&j.ok){ const id=mv; mv=''; day=dd; open=id;
+        const ph=String(j.phone||'').replace(/\D/g,'').replace(/^0/,'972');
+        const txt=`היי ${j.name} 💗\nהתור שלך ל${j.service} הוזז ל${j.when.replace(/^יום /,'יום ')}.\n\nלאישור הגעה:\n${j.link}`;
+        mvMsg=`<div class="box ok" style="margin:0">הוזז ל${esc(j.when)} ✓${j.calendar?' · עודכן גם ביומן':''}</div>${ph?`<a class="btn sm" style="margin-top:8px;display:inline-block" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">עדכון ללקוחה בווצאפ</a>`:''}`;
+        if(o.reload) await o.reload(); else re(); return }
+      gg.disabled=false; gg.textContent=force?'להזיז בכל זאת':'שמירה';
+      const E={taken:'בשעה הזאת כבר יש תור אחר. בחרי שעה אחרת.',past:'אי אפשר להזיז לזמן שעבר.',bad_time:'תאריך או שעה לא תקינים.',forbidden:'אפשר להזיז רק תורים שלך.',not_found:'התור לא נמצא (אולי בוטל).'};
+      if(j&&j.error==='busy'){force=true;gg.textContent='להזיז בכל זאת';er.innerHTML=`<div class="box warn" style="margin:0 0 8px">ביומן הגוגל יש באותו זמן ${j.clash&&j.clash.title?'"'+esc(j.clash.title)+'" ':''}(${j.clash?j.clash.from+'–'+j.clash.to:''}).</div>`}
+      else er.innerHTML=`<div class="box bad" style="margin:0 0 8px">${E[j&&j.error]||'ההזזה נכשלה. נסי שוב.'}</div>`;
+    }}
   }
-  window.GlowCal={render};
+  // open a specific appointment (from a list), optionally straight in the move form
+  function focus(b,edit){day=dayOf(b.starts_at);open=b.id;mv=edit?b.id:'';mvMsg=''}
+  window.GlowCal={render,focus};
 })();
