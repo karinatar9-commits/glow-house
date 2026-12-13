@@ -91,6 +91,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 async function call(body){const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,'x-admin-token':T},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'server');return j}
 let D=null,V=null,tab='today',dirty=false,SV={},sDirty=false;
+async function addCall(body){try{const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,'x-admin-token':T},body:JSON.stringify({mode:'admin_add',...body})});return await r.json()}catch(e){return {error:'server'}}}
 async function moveCall(id,start,force){try{const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,'x-admin-token':T},body:JSON.stringify({mode:'admin_move',id,start,force})});return await r.json()}catch(e){return {error:'server'}}}
 const staffName=id=>((D&&D.staff||[]).find(x=>x.id===id)||{}).name||id;
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -123,8 +124,8 @@ function render(){
     h+=`<div class="row"><div class="g"><b>הקישור ללקוחות</b><small dir="ltr" style="text-align:right;word-break:break-all">${esc(D.page)}</small></div><button class="btn sm ghost" id="copy">העתקה</button><a class="btn sm ghost" href="${esc(D.page)}?preview=1" target="_blank">תצוגה מקדימה</a></div>
     <div class="row"><div class="g"><b>התראות על תור חדש</b><small>${D.admin_push_count>0?'בהתראה לטלפון שלך':V.notify_email?'במייל ל-'+esc(V.notify_email)+' (עד שתפעילי התראות לטלפון)':'לא מוגדר'}</small></div></div></div>`;
     const up=D.bookings.filter(b=>new Date(b.ends_at)>new Date(Date.now()-3600e3));
-    h+=`<button class="btn ghost full" data-tab="cal" style="margin-bottom:12px">📅 מסך יומן — כל התורים לפי יום</button>`;
-    h+=`<div class="card"><h2>תורים שנקבעו אונליין</h2><p class="h">רק תורים שנקבעו דרך הקישור. את כל היומן רואים ביומן גוגל.</p>`;
+    h+=`<div id="gadd"></div><button class="btn ghost full" data-tab="cal" style="margin-bottom:12px">📅 מסך יומן — כל התורים לפי יום</button>`;
+    h+=`<div class="card"><h2>תורים קרובים</h2><p class="h">תורים שנקבעו בקישור או שהוספת כאן. את כל היומן רואים במסך היומן.</p>`;
     if(!up.length) h+=`<div class="muted">עוד אין תורים.</div>`;
     let last='';
     for(const b of up){ const d=new Date(b.starts_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'}); if(d!==last){last=d;h+=`<div class="day">${d===todayStr()?'היום · ':''}יום ${DAYS[new Date(d+'T12:00:00Z').getUTCDay()]} ${fmtD(d)}</div>`}
@@ -132,7 +133,7 @@ function render(){
       h+=`<div class="row"><div class="g ${x?'cx':''}"><b>${tm} · ${esc(b.name)}</b><small>${esc(b.service_name)}${b.staff&&b.staff!=='rinat'?' · <b style="display:inline;color:#3d6fa8">אצל '+esc(staffName(b.staff))+'</b>':''} · ${b.duration_min} דק׳ · <a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a>${b.deposit?` · מקדמה ${b.deposit.amount} ₪ ב${b.deposit.method==='bit'?'ביט':'פייבוקס'} ${b.deposit.status==='received'?'<span class="pill ok">התקבלה</span>':b.deposit.status==='missing'?'<span class="pill bad">לא התקבלה</span>':'<span class="pill warn">לבדוק</span>'}`:''}</small>${!x?`<br><small>${b.attend_confirmed_at?'<span class="pill ok">אישרה הגעה</span>':'<span class="pill warn">לא אישרה עדיין</span>'} ${b.reminders&&b.reminders.r24&&b.reminders.r24!=='failed'?'· תזכורת מוקדמת נשלחה':''}${b.reminders&&b.reminders.morning&&b.reminders.morning!=='failed'?' · תזכורת בוקר נשלחה':''}</small>`:''}${x&&b.deposit&&b.deposit.kept?' <span class="pill warn">ביטול מאוחר — המקדמה נשמרת</span>':''}${!x&&b.deposit&&b.deposit.status==='claimed'?`<span style="display:flex;gap:6px;margin-top:6px"><button class="btn sm ghost" data-dep="${b.id}" data-st="received">✓ המקדמה התקבלה</button><button class="btn sm ghost" data-dep="${b.id}" data-st="missing">✗ לא התקבלה</button></span>`:''}</div>${x?`<span class="pill bad">בוטל${b.cancelled_by==='client'?' ע״י הלקוחה':b.cancelled_by==='calendar'?' (נמחק מהיומן)':''}</span>`:`<span style="display:flex;gap:6px;flex-direction:column"><button class="btn sm ghost" data-mvb="${b.id}">הזזה</button><button class="btn del" data-cancel="${b.id}">ביטול</button></span>`}</div>` }
     h+=`</div>`;
   }
-  if(tab==='cal'){ h+=`<div id="gcal"></div>`; }
+  if(tab==='cal'){ h+=`<div id="gadd"></div><div id="gcal"></div>`; }
   if(tab.startsWith('st:')){
     const x=(D.staff||[]).find(z=>'st:'+z.id===tab), W=SV[x.id]||(SV[x.id]=JSON.parse(JSON.stringify(x.value)));
     const t=todayStr(), list=(W.blocks||[]).filter(b=>b.to_date>=t).sort((a,b)=>a.from_date.localeCompare(b.from_date));
@@ -189,6 +190,7 @@ function render(){
 }
 function bind(){
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
+  const ga=$('#gadd'); if(ga&&window.GlowAdd) GlowAdd.render(ga,{services:V.services.filter(x=>x.on!==false).map(x=>({id:x.id,name:x.name,min:x.min,staff:[...(x.staff||['rinat']),...(x.staff_extra||[]).map(y=>y.id)]})),staff:[{id:'rinat',name:'רינת'},...(D.staff||[]).filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name}))],add:addCall,reload:()=>load(true)});
   const gc=$('#gcal'); if(gc&&window.GlowCal) GlowCal.render(gc,{move:moveCall,reload:()=>load(true),gbusy:D.gbusy,bookings:D.bookings,staff:[{id:'rinat',name:'רינת',hours:V.hours,dates:V.dates,dates_only:V.dates_only,blocks:V.blocks,weekly:V.weekly},...(D.staff||[]).filter(x=>x.active!==false).map(x=>{const w=SV[x.id]||x.value;return {id:x.id,name:x.name,hours:w.hours,dates:w.dates,dates_only:w.dates_only,blocks:w.blocks,weekly:w.weekly}})]});
   const av=$('#avail'); if(av&&window.GlowAvail) GlowAvail.render(av,V,{horizon:V.horizon_days,onChange:mark});
   app.querySelectorAll('[data-sst]').forEach(i=>i.onchange=()=>{const x=V.services[i.dataset.sst];let a=(x.staff||['rinat']).filter(z=>z!==i.value);if(i.checked)a.push(i.value);if(!a.length){i.checked=true;return}x.staff=a;mark()});

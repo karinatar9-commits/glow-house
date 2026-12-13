@@ -95,3 +95,47 @@
   function focus(b,edit){day=dayOf(b.starts_at);open=b.id;mv=edit?b.id:'';mvMsg=''}
   window.GlowCal={render,focus};
 })();
+
+// Add an appointment by hand (phone / in person). o: {services:[{id,name,min,staff?}], staff:[{id,name}]|null (null = only herself),
+// day, add(body)->json, reload()}
+(function(){
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'});
+  let st={open:false,msg:'',force:false,v:{}};
+  function render(el,o){
+    if(!st.open){el.innerHTML=st.msg+`<button class="btn full" data-gaopen style="margin-bottom:12px">➕ הוספת תור (שנקבע בטלפון או פנים מול פנים)</button>`;
+      el.querySelector('[data-gaopen]').onclick=()=>{st.open=true;st.msg='';st.force=false;st.v={date:o.day||today()};render(el,o)};return}
+    const v=st.v, svc=o.services.find(x=>x.id===v.service)||null;
+    const who=o.staff?o.staff.filter(p=>!svc||!svc.staff||svc.staff.includes(p.id)):null;
+    const whoAll=o.staff||[];
+    h=`<div class="card" style="border:1.5px solid var(--ac)"><h2>➕ תור חדש</h2>
+      <label class="f">טיפול</label><select class="w" id="ga_s"><option value="">בחרי טיפול</option>${o.services.map(x=>`<option value="${esc(x.id)}" ${x.id===v.service?'selected':''}>${esc(x.name)} · ${x.min} דק׳</option>`).join('')}</select>
+      ${o.staff?`<label class="f">אצל מי</label><select class="w" id="ga_p">${(who&&who.length?who:whoAll).map(p=>`<option value="${esc(p.id)}" ${p.id===v.staff?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}
+      <div class="grid2"><div><label class="f">תאריך</label><input type="date" class="w" id="ga_d" value="${esc(v.date||'')}" min="${today()}"></div><div><label class="f">שעה</label><input type="time" class="w" id="ga_t" step="300" value="${esc(v.time||'')}"></div></div>
+      <label class="f">משך (דקות)</label><input type="number" class="w" id="ga_m" min="5" max="600" step="5" value="${esc(v.min||(svc?svc.min:''))}">
+      <label class="f">שם הלקוחה</label><input type="text" class="w" id="ga_n" maxlength="40" value="${esc(v.name||'')}">
+      <label class="f">טלפון נייד</label><input type="tel" class="w" id="ga_ph" dir="ltr" style="text-align:right" maxlength="16" placeholder="050-1234567" value="${esc(v.phone||'')}">
+      <div id="ga_err" style="margin-top:10px"></div>
+      <button class="btn full" id="ga_go" style="margin-top:8px">${st.force?'להוסיף בכל זאת':'הוספת התור'}</button><button class="btn ghost full" id="ga_x" style="margin-top:8px">ביטול</button></div>`;
+    el.innerHTML=h;
+    const keep=()=>{v.service=el.querySelector('#ga_s').value;const p=el.querySelector('#ga_p');if(p)v.staff=p.value;v.date=el.querySelector('#ga_d').value;v.time=el.querySelector('#ga_t').value;v.min=el.querySelector('#ga_m').value;v.name=el.querySelector('#ga_n').value;v.phone=el.querySelector('#ga_ph').value};
+    el.querySelectorAll('input').forEach(x=>x.addEventListener('input',keep));
+    el.querySelector('#ga_s').onchange=()=>{keep();const x=o.services.find(y=>y.id===v.service);v.min=x?x.min:'';v.staff='';st.force=false;render(el,o)};
+    ['#ga_d','#ga_t','#ga_p'].forEach(q=>{const x=el.querySelector(q);if(x)x.onchange=()=>{keep();st.force=false}});
+    el.querySelector('#ga_x').onclick=()=>{st.open=false;render(el,o)};
+    el.querySelector('#ga_go').onclick=async()=>{keep();const er=el.querySelector('#ga_err'),b=el.querySelector('#ga_go');
+      if(!v.service||!v.date||!v.time||!v.name.trim()||!v.phone.trim()){er.innerHTML='<div class="box bad" style="margin:0">צריך למלא טיפול, תאריך, שעה, שם וטלפון.</div>';return}
+      b.disabled=true;b.textContent='מוסיפה…';
+      const j=await o.add({service:v.service,staff:v.staff||undefined,start:v.date+'T'+v.time,min:+v.min||undefined,name:v.name.trim(),phone:v.phone.replace(/\D/g,'').replace(/^972/,'0'),force:st.force});
+      if(j&&j.ok){const ph=String(j.phone||'').replace(/\D/g,'').replace(/^0/,'972');
+        const txt=`היי ${j.name} 💗\nקבענו לך תור ל${j.service} ב-Glow House ${j.when.replace(/^יום /,'ביום ')}${o.staff&&j.staff&&j.staff!=='רינת'?' אצל '+j.staff:''}.\n\nכאן אפשר לראות את התור, לאשר הגעה ולהפעיל תזכורות:\n${j.link}\n\nמחכות לך ✨`;
+        st={open:false,force:false,v:{},msg:`<div class="box ok">התור נוסף ✓ ${esc(j.name)} · ${esc(j.when)}${j.calendar?' · נכנס ליומן':''}<br><a class="btn sm" style="margin-top:8px;display:inline-block" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">שליחת אישור ללקוחה בווצאפ</a></div>`};
+        if(o.reload)await o.reload();else render(el,o);return}
+      b.disabled=false;
+      const E={taken:'בשעה הזאת כבר יש תור אחר אצלה. בחרי שעה אחרת.',past:'אי אפשר להוסיף תור בזמן שעבר.',bad_time:'תאריך או שעה לא תקינים.',name:'צריך שם (לפחות 2 אותיות).',phone:'מספר נייד לא תקין.',service:'בחרי טיפול.',staff:'בחרי אצל מי.'};
+      if(j&&j.error==='busy'){st.force=true;b.textContent='להוסיף בכל זאת';er.innerHTML=`<div class="box warn" style="margin:0">ביומן הגוגל יש באותו זמן ${j.clash&&j.clash.title?'"'+esc(j.clash.title)+'" ':''}(${j.clash?j.clash.from+'–'+j.clash.to:''}).</div>`}
+      else{b.textContent='הוספת התור';er.innerHTML=`<div class="box bad" style="margin:0">${E[j&&j.error]||'ההוספה נכשלה. נסי שוב.'}</div>`}};
+  }
+  let h='';
+  window.GlowAdd={render};
+})();
