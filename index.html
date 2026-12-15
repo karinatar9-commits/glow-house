@@ -170,7 +170,13 @@ async function showMine(){
   for(const t of L.slice(0,4)){try{const j=await call({mode:'booking',token:t});const b=j.booking;if(b.status==='confirmed'&&!b.past){keep.push(t);rows.push([t,b])}}catch(e){if(e.message!=='not_found')keep.push(t)}}
   try{localStorage.setItem('glow_tokens',JSON.stringify(keep))}catch(e){}
   const el=$('#mine'); if(!el||!rows.length)return;
-  el.innerHTML=`<div class="sum" style="margin-bottom:16px"><b style="display:block;margin-bottom:6px">התורים שלך</b>${rows.map(([t,b])=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="flex:1">${esc(b.service)}<br><small style="color:var(--mu)">${esc(b.when)}</small></span><a class="btn ghost" style="width:auto;padding:8px 14px;font-size:14px" href="${location.pathname}?c=${t}">ניהול / ביטול</a></div>`).join('')}</div>`;
+  el.innerHTML=`<div class="sum" style="margin-bottom:16px"><b style="display:block;margin-bottom:6px">התורים שלך</b>${rows.map(([t,b])=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="flex:1">${esc(b.service)}<br><small style="color:var(--mu)">${esc(b.when)}</small></span>${b.can_cancel?`<button class="btn danger" style="width:auto;padding:8px 14px;font-size:14px;margin:0" data-mcx="${t}">ביטול</button>`:`<a class="link" style="font-size:13px" href="${location.pathname}?c=${t}">פרטים</a>`}</div>${b.can_cancel?'':`<p class="note" style="margin:0 0 6px;text-align:right">אי אפשר לבטל — זמן הביטול עבר. לשינוי, דברי עם רינת.</p>`}`).join('')}</div>`;
+  el.querySelectorAll('[data-mcx]').forEach(x=>x.onclick=async()=>{
+    if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='בטוחה? לחצי שוב';return}
+    x.disabled=true;x.textContent='מבטלת…';
+    try{await call({mode:'cancel',token:x.dataset.mcx});x.closest('div').outerHTML='<div style="padding:6px 0;color:var(--ok);font-weight:700">✓ התור בוטל</div>';
+      try{const L=JSON.parse(localStorage.getItem('glow_tokens')||'[]').filter(y=>y!==x.dataset.mcx);localStorage.setItem('glow_tokens',JSON.stringify(L))}catch(e){}}
+    catch(e){x.disabled=false;x.textContent='ביטול';alert(msg(e.message))}});
 }
 function viewFind(){
   setBar('');
@@ -307,11 +313,9 @@ function viewDone(b){
   <a class="btn" href="${l.g}" target="_blank" rel="noopener">הוספה ליומן גוגל</a>
   <a class="btn ghost" href="${l.ics}" download="glow-house.ics">הוספה ליומן באייפון</a>
   <button class="btn" id="rmd" style="background:var(--ink)">🔔 לקבל תזכורות לתור</button><p class="note" id="rmdn" style="margin-top:6px">תזכורת יומיים לפני עם אישור הגעה, ותזכורת בבוקר של התור.</p>
-  <button class="btn ghost" id="cp">העתקת קישור לביטול התור</button>
-  ${b.deposit?`<p class="note">רינת תאשר שהמקדמה של ${b.deposit.amount} ₪ התקבלה.</p>`:''}<p class="note">${b.wa_sent?'שלחנו לך אישור בווצאפ. ':''}אפשר לבטל אונליין עד ${st.cfg.cancel_hours} שעות לפני התור, דרך הקישור. כדאי לשמור אותו.${b.deposit?' ביטול מאוחר יותר — המקדמה לא מוחזרת.':''}</p>
+  ${b.deposit?`<p class="note">רינת תאשר שהמקדמה של ${b.deposit.amount} ₪ התקבלה.</p>`:''}<p class="note">${b.wa_sent?'שלחנו לך אישור בווצאפ. ':''}צריך לבטל? נכנסים שוב לאתר מהטלפון הזה, ובראש הדף מופיע "התורים שלך" עם כפתור ביטול (עד ${st.cfg.cancel_hours} שעות לפני התור).${b.deposit?' ביטול מאוחר יותר — המקדמה לא מוחזרת.':''}</p>
   <button class="link" id="again" style="display:block;margin:0 auto">קביעת תור נוסף</button>`;
   $('#rmd').onclick=()=>remindMe(b.token,$('#rmd'),$('#rmdn'));
-  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(manage);$('#cp').textContent='הקישור הועתק ✓'}catch(e){prompt('העתיקי את הקישור:',manage)}};
   $('#again').onclick=viewServices; scrollTo(0,0);
 }
 async function viewManage(){
