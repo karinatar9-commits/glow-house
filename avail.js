@@ -22,8 +22,11 @@
   function render(el,W,o){
     if(!document.getElementById('av-css')){const st=document.createElement('style');st.id='av-css';st.textContent=css;document.head.appendChild(st)}
     W.dates=W.dates||{};W.blocks=W.blocks||[];
-    const t=today(), horizon=Math.min(o.horizon||30,90), n=Math.min(shown,horizon);
-    let h=`<div class="row" style="border-top:0"><div class="g"><b>לפתוח רק תאריכים שאני מסמנת</b><small>${W.dates_only?'פעיל: לקוחות רואות רק תאריכים שפתחת כאן. כל השאר סגור.':'כבוי: כל יום פתוח לפי השעות הקבועות (למטה), ואפשר לשנות כל תאריך כאן.'}</small></div><label class="sw"><input type="checkbox" data-avonly ${W.dates_only?'checked':''}><i></i></label></div>`;
+    const t=today(), roll=Math.min(o.horizon||30,90);
+    const untilDays=W.open_until?Math.round((Date.parse(W.open_until+'T12:00:00Z')-Date.parse(t+'T12:00:00Z'))/86400e3)+1:0;
+    const horizon=W.open_until?Math.max(1,Math.min(untilDays,180)):roll, n=Math.min(shown,horizon);
+    let h=`<div class="row" style="border-top:0;flex-wrap:wrap"><div class="g"><b>היומן פתוח לקביעה עד</b><small>${W.open_until?(W.open_until<t?'⚠️ התאריך עבר — כרגע אי אפשר לקבוע אצלך תורים.':`לקוחות יכולות לקבוע עד ${fmt(W.open_until)} (כולל).`):`כל הזמן ${roll} ימים קדימה. אפשר לבחור תאריך אחרון.`}</small></div><span style="display:flex;gap:6px;align-items:center"><input type="date" data-avuntil value="${W.open_until||''}" min="${t}">${W.open_until?'<button class="btn sm ghost" data-avroll>ביטול</button>':''}</span></div>
+    <div class="row"><div class="g"><b>לפתוח רק תאריכים שאני מסמנת</b><small>${W.dates_only?'פעיל: לקוחות רואות רק תאריכים שפתחת כאן. כל השאר סגור.':'כבוי: כל יום פתוח לפי השעות הקבועות (למטה), ואפשר לשנות כל תאריך כאן.'}</small></div><label class="sw"><input type="checkbox" data-avonly ${W.dates_only?'checked':''}><i></i></label></div>`;
     for(let i=0;i<n;i++){const d=add(t,i), e=eff(W,d), bl=blocksOn(W,d), allDay=bl.some(b=>b.all_day);
       if(i===0||wd(d)===0) h+=`<div class="av-wk">${i===0?'השבוע':'שבוע מ-'+fmt(d)}</div>`;
       const st=allDay||!e.on?'<span class="av-st av-off">סגור</span>':`<span class="av-st av-on" dir="ltr">${e.from}–${e.to}</span>`;
@@ -41,6 +44,8 @@
     const re=()=>render(el,W,o), ch=()=>{o.onChange&&o.onChange();re()};
     const setD=(d,p)=>{W.dates[d]={...eff(W,d),...p};delete W.dates[d].own};
     el.querySelectorAll('[data-avd]').forEach(x=>x.onclick=()=>{open=open===x.dataset.avd?'':x.dataset.avd;re()});
+    el.querySelectorAll('[data-avuntil]').forEach(x=>x.onchange=()=>{W.open_until=x.value||'';ch()});
+    el.querySelectorAll('[data-avroll]').forEach(x=>x.onclick=()=>{W.open_until='';ch()});
     el.querySelectorAll('[data-avonly]').forEach(x=>x.onchange=()=>{W.dates_only=x.checked;ch()});
     el.querySelectorAll('[data-avon]').forEach(x=>x.onchange=()=>{const d=x.dataset.avon;setD(d,{on:x.checked});
       if(x.checked) W.blocks=W.blocks.filter(b=>!(b.all_day&&b.from_date===d&&b.to_date===d)); ch()});

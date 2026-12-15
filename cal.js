@@ -26,7 +26,7 @@
 .gc-e b{display:block;font-size:12px}.gc-off{position:absolute;inset-inline:0;background:repeating-linear-gradient(45deg,#f4eee7,#f4eee7 6px,#fbf8f4 6px,#fbf8f4 12px)}
 .gc-now{position:absolute;inset-inline:0;height:2px;background:#d0453a;z-index:2}
 .gc-d{margin-top:10px}.gc-g{position:absolute;inset-inline:3px;border-radius:8px;background:#ece7f3;border-inline-start:4px solid #8d7bb0;color:#4f3f70;font-size:12px;line-height:1.25;padding:3px 6px;overflow:hidden}.gc-g b{font-size:12px}.gc-blk{position:absolute;inset-inline:0;text-align:center;font-size:11px;font-weight:700;color:#8a7868}`;
-  function hoursOf(p,d){const h=(p.dates&&p.dates[d])||(p.dates_only?null:p.hours&&p.hours[wd(d)]);return h&&h.on?[toM(h.from),toM(h.to)]:null}
+  function hoursOf(p,d){if(p.open_until&&d>p.open_until)return null;const h=(p.dates&&p.dates[d])||(p.dates_only?null:p.hours&&p.hours[wd(d)]);return h&&h.on?[toM(h.from),toM(h.to)]:null}
   function toM(s){const m=/^(\d+):(\d+)$/.exec(s||'');return m?+m[1]*60+ +m[2]:NaN}
   function render(el,o){
     if(!document.getElementById('gc-css')){const st=document.createElement('style');st.id='gc-css';st.textContent=css;document.head.appendChild(st)}
