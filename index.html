@@ -291,7 +291,7 @@ async function submit(){
     viewDetails();
   }
 }
-const gdate=iso=>iso.replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+const gdate=iso=>new Date(iso).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
 function calLinks(b){
   const title=`${b.service} · Glow House`, loc=st.cfg?.address||'';
   const g=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${gdate(b.start)}/${gdate(b.end)}&location=${encodeURIComponent(loc)}`;
@@ -331,6 +331,12 @@ async function viewManage(){
       top+='<button class="btn ghost" id="rmd2" style="margin-bottom:6px">🔔 לקבל תזכורות לתור</button><p class="note" id="rmdn2" style="margin:0 0 10px"></p>';
     }
     act.insertAdjacentHTML('beforebegin','<div id="top2">'+top+'</div>');
+    if(b.status==='confirmed'&&!b.past){
+      // a link sent by Rinat/Linoy: keep it on this phone so it shows under "התורים שלך", and offer the calendar
+      try{const L=JSON.parse(localStorage.getItem('glow_tokens')||'[]').filter(x=>x!==CANCEL);L.unshift(CANCEL);localStorage.setItem('glow_tokens',JSON.stringify(L.slice(0,6)))}catch(e){}
+      const l=calLinks({...b,token:CANCEL});
+      $('#top2').insertAdjacentHTML('beforeend',`<div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><a class="btn ghost" style="margin:0" href="${l.g}" target="_blank" rel="noopener">📅 ליומן גוגל</a><a class="btn ghost" style="margin:0" href="${l.ics}" download="glow-house.ics">📅 ליומן באייפון</a></div>`);
+    }
     const cf=$('#cf'); if(cf) cf.onclick=async()=>{cf.disabled=true;try{await call({mode:'confirm',token:CANCEL});viewManage()}catch(e){cf.disabled=false}};
     const r2=$('#rmd2'); if(r2) r2.onclick=()=>remindMe(CANCEL,r2,$('#rmdn2'));
     if(b.can_cancel){ act.innerHTML=`<button class="btn danger" id="cx">ביטול התור</button>`; $('#cx').onclick=async()=>{ if($('#cx').dataset.sure!=='1'){$('#cx').dataset.sure='1';$('#cx').textContent='בטוחה? לחצי שוב לביטול';return} $('#cx').disabled=true;$('#cx').textContent='מבטלת…'; try{await call({mode:'cancel',token:CANCEL});viewManage()}catch(e){act.innerHTML=`<div class="err">${msg(e.message)}</div>`} } }

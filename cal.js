@@ -128,8 +128,8 @@
       b.disabled=true;b.textContent='מוסיפה…';
       const j=await o.add({service:v.service,staff:v.staff||undefined,start:v.date+'T'+v.time,min:+v.min||undefined,name:v.name.trim(),phone:v.phone.replace(/\D/g,'').replace(/^972/,'0'),force:st.force});
       if(j&&j.ok){const ph=String(j.phone||'').replace(/\D/g,'').replace(/^0/,'972');
-        const txt=`היי ${j.name} 💗\nקבענו לך תור ל${j.service} ב-Glow House ${j.when.replace(/^יום /,'ביום ')}${o.staff&&j.staff&&j.staff!=='רינת'?' אצל '+j.staff:''}.\n\nכאן אפשר לראות את התור, לאשר הגעה ולהפעיל תזכורות:\n${j.link}\n\nמחכות לך ✨`;
-        st={open:false,force:false,v:{},msg:`<div class="box ok">התור נוסף ✓ ${esc(j.name)} · ${esc(j.when)}${j.calendar?' · נכנס ליומן':''}<br><a class="btn sm" style="margin-top:8px;display:inline-block" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">שליחת אישור ללקוחה בווצאפ</a></div>`};
+        const txt=window.GlowSend.text({name:j.name,service:j.service,when:j.when,staff:o.staff?j.staff:'',link:j.link,business:j.business,address:j.address});
+        st={open:false,force:false,v:{},msg:`<div class="box ok">התור נוסף ✓ ${esc(j.name)} · ${esc(j.when)}${j.calendar?' · נכנס ליומן':''}<br><a class="btn sm" style="margin-top:8px;display:inline-block" target="_blank" rel="noopener" href="${window.GlowSend.url(j.phone,txt)}">📲 שליחת פרטי התור ללקוחה בווצאפ</a><div style="font-size:13px;margin-top:6px">היא תקבל את כל הפרטים וקישור שבו התור נשמר אצלה ואפשר להכניס אותו ליומן.</div></div>`};
         if(o.reload)await o.reload();else render(el,o);return}
       b.disabled=false;
       const E={taken:'בשעה הזאת כבר יש תור אחר אצלה. בחרי שעה אחרת.',past:'אי אפשר להוסיף תור בזמן שעבר.',bad_time:'תאריך או שעה לא תקינים.',name:'צריך שם (לפחות 2 אותיות).',phone:'מספר נייד לא תקין.',service:'בחרי טיפול.',staff:'בחרי אצל מי.'};
@@ -138,4 +138,18 @@
   }
   let h='';
   window.GlowAdd={render};
+})();
+
+// Confirmation message to the client (WhatsApp from Rinat's/Linoy's own phone): details + her personal link
+// (on that page she sees the appointment, adds it to her calendar, confirms and can cancel).
+(function(){
+  const D=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+  const whenOf=iso=>{const d=new Date(iso),o={timeZone:'Asia/Jerusalem'};const wd=new Date(d.toLocaleString('en-US',o)).getDay();
+    const dm=d.toLocaleDateString('he-IL',{...o,day:'numeric',month:'numeric'});const t=d.toLocaleTimeString('he-IL',{...o,hour:'2-digit',minute:'2-digit'});return `ביום ${D[wd]} ${dm} בשעה ${t}`};
+  function text(b){
+    const when=b.starts_at?whenOf(b.starts_at):String(b.when||'').replace(/^יום /,'ביום ');
+    return `היי ${b.name} 💗\nהתור שלך ב-${b.business||'Glow House'} נקבע ✨\n\n🗓 ${when}\n💆‍♀️ ${b.service}${b.staff&&b.staff!=='רינת'?'\n👩 אצל '+b.staff:''}${b.address?'\n📍 '+b.address:''}\n\nבקישור הזה אפשר לראות את התור, להכניס אותו ליומן בטלפון, לאשר הגעה ולקבל תזכורות:\n${b.link}\n\nמחכות לך 🤍`;
+  }
+  const url=(phone,t)=>`https://wa.me/${String(phone||'').replace(/\D/g,'').replace(/^0/,'972')}?text=${encodeURIComponent(t)}`;
+  window.GlowSend={text,url,whenOf};
 })();
