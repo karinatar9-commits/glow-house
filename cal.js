@@ -87,6 +87,8 @@
         if(o.reload) await o.reload(); else re(); return }
       gg.disabled=false; gg.textContent=force?'להזיז בכל זאת':'שמירה';
       const E={taken:'בשעה הזאת כבר יש תור אחר. בחרי שעה אחרת.',past:'אי אפשר להזיז לזמן שעבר.',bad_time:'תאריך או שעה לא תקינים.',forbidden:'אפשר להזיז רק תורים שלך.',not_found:'התור לא נמצא (אולי בוטל).'};
+      const mc=j&&j.error==='machine'&&j.clash?`אי אפשר לקבוע בשעה הזאת: ל${esc(j.clash.who)} יש תור לייזר <span dir="ltr">${esc(j.clash.from)}–${esc(j.clash.to)}</span>, ויש מכשיר לייזר אחד. בחרי שעה אחרת.`:'';
+      if(mc){er.innerHTML=`<div class="box bad" style="margin:0 0 8px" dir="rtl">${mc}</div>`;gg.disabled=false;gg.textContent='שמירה';force=false;return}
       if(j&&j.error==='busy'){force=true;gg.textContent='להזיז בכל זאת';er.innerHTML=`<div class="box warn" style="margin:0 0 8px">ביומן הגוגל יש באותו זמן ${j.clash&&j.clash.title?'"'+esc(j.clash.title)+'" ':''}(${j.clash?j.clash.from+'–'+j.clash.to:''}).</div>`}
       else er.innerHTML=`<div class="box bad" style="margin:0 0 8px">${E[j&&j.error]||'ההזזה נכשלה. נסי שוב.'}</div>`;
     }}
@@ -133,6 +135,8 @@
         if(o.reload)await o.reload();else render(el,o);return}
       b.disabled=false;
       const E={taken:'בשעה הזאת כבר יש תור אחר אצלה. בחרי שעה אחרת.',past:'אי אפשר להוסיף תור בזמן שעבר.',bad_time:'תאריך או שעה לא תקינים.',name:'צריך שם (לפחות 2 אותיות).',phone:'מספר נייד לא תקין.',service:'בחרי טיפול.',staff:'בחרי אצל מי.'};
+      const mc=j&&j.error==='machine'&&j.clash?`אי אפשר לקבוע בשעה הזאת: ל${esc(j.clash.who)} יש תור לייזר <span dir="ltr">${esc(j.clash.from)}–${esc(j.clash.to)}</span>, ויש מכשיר לייזר אחד. בחרי שעה אחרת.`:'';
+      if(mc){er.innerHTML=`<div class="box bad" style="margin:0" dir="rtl">${mc}</div>`;b.disabled=false;b.textContent='הוספת התור';st.force=false;return}
       if(j&&j.error==='busy'){st.force=true;b.textContent='להוסיף בכל זאת';er.innerHTML=`<div class="box warn" style="margin:0">ביומן הגוגל יש באותו זמן ${j.clash&&j.clash.title?'"'+esc(j.clash.title)+'" ':''}(${j.clash?j.clash.from+'–'+j.clash.to:''}).</div>`}
       else{b.textContent='הוספת התור';er.innerHTML=`<div class="box bad" style="margin:0">${E[j&&j.error]||'ההוספה נכשלה. נסי שוב.'}</div>`}};
   }
